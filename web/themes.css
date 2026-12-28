@@ -1,24 +1,27 @@
-/* Color schemes. test/unit/themes.test.mjs checks every one for contrast, and that "selected", "needs you",
-   Claude, and Codex stay easy to tell apart, including with color blindness.
-   ground, panel, press: surfaces. text, quiet: words. accent: selected. alert: needs you, or muted. strong: the one thing that leads.
-   claude, codex: the bubble behind a session, so text and priority circles sit on them. */
+/* Color schemes. test/unit/themes.test.mjs checks every one for contrast, and that status colors, and Claude and Codex, can be
+   told apart, including with color blindness.
+   need, done, busy: needs you, finished, and working, in the Claude app's own colors, the same in every scheme. */
+:root { --need: #fbb315; --on-need: #161026; --done: #257de0; --on-done: #ffffff; --busy: #878787; --on-muted: #ffffff; }
+/* ground, panel: the background, and buttons on it. text, quiet: words. accent: where you are, the dial, and meetings.
+   strong: the one that leads, or is chosen. soft: a button that is switched on. claude, codex: the bubble behind a session.
+   muted: a muted mic or speaker, and confirming Leave. need-edge: the line around amber, which is hard to see on a light background. */
 :root, [data-theme=harbor] {
-  --ground: #10192a; --panel: #20304a; --press: #2d4264; --text: #f3f1ea; --quiet: #a9b8cf;
-  --accent: #8fc7ff; --on-accent: #0d1626; --alert: #ff9457; --on-alert: #1d0f06; --strong: #f3f1ea; --on-strong: #10192a;
-  --claude: #50206d; --codex: #144535;
+  --ground: #10192a; --panel: #20304a; --text: #f3f1ea; --quiet: #a9b8cf; --accent: #8fc7ff; --on-accent: #0d1626;
+  --strong: #f3f1ea; --on-strong: #10192a; --soft: #34527d; --claude: #392d55; --codex: #1e2c3f;
+  --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
 }
 [data-theme=lamplight] {
-  --ground: #12302b; --panel: #1c433b; --press: #2d6459; --text: #f5f0e1; --quiet: #b3cbc0;
-  --accent: #f0cd7c; --on-accent: #10231f; --alert: #eb8e9e; --on-alert: #2a0a14; --strong: #f5f0e1; --on-strong: #10231f;
-  --claude: #5d2e78; --codex: #20533b;
+  --ground: #12302b; --panel: #1c433b; --text: #f5f0e1; --quiet: #b3cbc0; --accent: #f0d9a0; --on-accent: #10231f;
+  --strong: #f5f0e1; --on-strong: #10231f; --soft: #5b4d2d; --claude: #3a2f4b; --codex: #1d2638;
+  --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
 }
 [data-theme=night] {
-  --ground: #000000; --panel: #1d1613; --press: #33271f; --text: #e6c8a8; --quiet: #ab9079;
-  --accent: #8f7358; --on-accent: #000000; --alert: #ff884d; --on-alert: #120500; --strong: #c9ab8a; --on-strong: #120b06;
-  --claude: #450e64; --codex: #062d16;
+  --ground: #000000; --panel: #1d1613; --text: #e6c8a8; --quiet: #ab9079; --accent: #8f7358; --on-accent: #000000;
+  --strong: #c9ab8a; --on-strong: #120b06; --soft: #3a2c21; --claude: #2d233d; --codex: #1b2026;
+  --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
 }
-[data-theme=paper] {
-  --ground: #e9edf2; --panel: #d5dde7; --press: #bfcad8; --text: #14202e; --quiet: #43536a;
-  --accent: #1f5fae; --on-accent: #ffffff; --alert: #b81800; --on-alert: #ffffff; --strong: #14202e; --on-strong: #f5f7fa;
-  --claude: #d0c3f6; --codex: #7de3a7;
+[data-theme=violet] {
+  --ground: #ffffff; --panel: #e3e2e5; --text: #161026; --quiet: #474155; --accent: #8033eb; --on-accent: #ffffff;
+  --strong: #161026; --on-strong: #ffffff; --soft: #d7c1f7; --claude: #e8daf7; --codex: #e3eff8;
+  --muted: #c83839; --muted-text: #c83839; --need-edge: #ae7303;
 }

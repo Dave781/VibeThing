@@ -3,5 +3,6 @@
   "claude": "claude",
   "serial": null,
   "port": 8790,
+  "calendar": null,
   "spotifyClientId": null
 }

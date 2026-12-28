@@ -17,7 +17,7 @@ test('Desk steps through light, webcam, and settings, and reopens the light or w
 });
 test('settings can be reached during a call, by button and by touch, without touching the mic', async () => {
   await x.set({ zoom: ZOOM }); await x.b.sees('#corner', 'Mic live'); await x.settled(); for (let i = 0; i < 3; i++) await x.b.key('4'); assert.equal(await shown(), 'settings'); await x.b.sees('#tabs .on', 'Desk');
-  await x.b.key('2'); await x.b.key('4'); await x.b.tap('section.on [data-desk=settings]'); assert.equal(await shown(), 'settings'); await x.b.tap('#schemes [data-theme=night]'); await until(theme, 'night'); await x.b.tap('[data-mode=light]'); await until(theme, 'paper'); assert.equal((await x.log('call')).length, 0);
+  await x.b.key('2'); await x.b.key('4'); await x.b.tap('section.on [data-desk=settings]'); assert.equal(await shown(), 'settings'); await x.b.tap('#schemes [data-theme=night]'); await until(theme, 'night'); await x.b.tap('[data-mode=light]'); await until(theme, 'violet'); assert.equal((await x.log('call')).length, 0);
 });
 test('the on-screen back button is an arrow, with no word', async () => { await x.b.key('2'); assert.equal(await x.b.text('#back'), ''); assert.equal(await x.b.run("document.querySelector('#back svg').getBoundingClientRect().width"), 34); assert.equal(await x.b.run("document.getElementById('back').getAttribute('aria-label')"), 'Back'); });
 test('back closes a list first, then leaves the screen', async () => { await x.b.key('2'); await x.b.tap('[data-pick=mic]'); assert.equal(await shown(), 'picker'); await x.b.tap('#back'); assert.equal(await shown(), 'calls'); await x.b.tap('#back'); assert.equal(await shown(), 'sessions'); });
@@ -31,15 +31,18 @@ test('the knob tries each color scheme at once, a press finishes, and it is reme
 test('tapping a scheme uses it, and each card is painted in its own colors', async () => {
   await x.b.key('m'); await x.b.tap('#schemes [data-theme=night]'); await until(theme, 'night'); await until(async () => x.saved.dark, 'night'); assert.equal(await x.b.run("getComputedStyle(document.body).backgroundColor"), 'rgb(0, 0, 0)');
   const grounds = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => getComputedStyle(e).backgroundColor)"); assert.equal(new Set(grounds).size, 4);
-  const gap = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => e.querySelector('div').getBoundingClientRect().top - e.querySelector('small').getBoundingClientRect().bottom)"); assert.ok(gap.every(g => g >= 8), 'words and swatches have room: ' + gap);
+  const gap = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => e.querySelector('div').getBoundingClientRect().top - e.querySelector('b').getBoundingClientRect().bottom)"); assert.ok(gap.every(g => g >= 8), 'words and swatches have room: ' + gap);
 });
 test('the right scheme is there from the first paint', async () => { await x.controller.run({ do: 'setting', name: 'theme', value: 'night' }); const html = await (await fetch(x.web.page().split('#')[0])).text(); assert.match(html, /<html lang="en" data-theme="night">/); });
 test('auto follows the Mac without being touched, and light and dark do not', async () => {
-  await x.b.key('m'); await x.b.sees('#modes .on', 'Auto'); await x.set({ dark: false }); await until(theme, 'paper'); await x.set({ dark: true }); await until(theme, 'harbor');
-  await x.b.tap('[data-mode=light]'); await x.b.sees('#modes .on', 'Light'); await until(theme, 'paper'); await x.refresh(); assert.equal(await theme(), 'paper'); await x.b.tap('[data-mode=dark]'); await until(theme, 'harbor'); await x.set({ dark: false }); assert.equal(await theme(), 'harbor'); assert.equal(x.saved.mode, 'dark');
-  await x.b.tap('[data-mode=auto]'); await x.b.sees('#modes .on', 'Auto'); await until(theme, 'paper');
+  await x.b.key('m'); await x.b.sees('#modes .on', 'Auto'); await x.set({ dark: false }); await until(theme, 'violet'); await x.set({ dark: true }); await until(theme, 'harbor');
+  await x.b.tap('[data-mode=light]'); await x.b.sees('#modes .on', 'Light'); await until(theme, 'violet'); await x.refresh(); assert.equal(await theme(), 'violet'); await x.b.tap('[data-mode=dark]'); await until(theme, 'harbor'); await x.set({ dark: false }); assert.equal(await theme(), 'harbor'); assert.equal(x.saved.mode, 'dark');
+  await x.b.tap('[data-mode=auto]'); await x.b.sees('#modes .on', 'Auto'); await until(theme, 'violet');
 });
-test('tapping a scheme from the other mode moves the mode with it', async () => { await x.b.key('m'); await x.b.tap('#schemes [data-theme=paper]'); await until(theme, 'paper'); await x.b.sees('#modes .on', 'Light'); await x.b.tap('[data-mode=auto]'); await until(theme, 'harbor'); });
+test('tapping a scheme from the other mode moves the mode with it', async () => { await x.b.key('m'); await x.b.tap('#schemes [data-theme=violet]'); await until(theme, 'violet'); await x.b.sees('#modes .on', 'Light'); await x.b.tap('[data-mode=auto]'); await until(theme, 'harbor'); });
 test('Desk returns to the page you used last when Settings came from the fifth button', async () => {
   await x.b.key('4'); await x.b.key('4'); assert.equal(await shown(), 'camera'); await x.b.key('m'); assert.equal(await shown(), 'settings'); await x.b.sees('#corner.on', 'Settings'); await x.b.key('4'); assert.equal(await shown(), 'camera');
+});
+test('after the connection drops, the page says again which screen is open', async () => {
+  await x.b.key('2'); await until(shown, 'calls'); x.sent.length = 0; x.web.server.closeAllConnections(); await until(async () => { await new Promise(r => setTimeout(r, 40)); return JSON.stringify(x.sent); }, '[{"do":"screen","name":"calls"}]');
 });

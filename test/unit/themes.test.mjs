@@ -6,7 +6,8 @@ import path from 'node:path';
 import { THEMES, DEFAULTS } from '../../lib/controller.mjs';
 
 const web = f => fs.readFileSync(path.join(import.meta.dirname, '../../web', f), 'utf8');
-const schemes = Object.fromEntries([...web('themes.css').matchAll(/\[data-theme=(\w+)\] \{([^}]*)\}/g)].map(([, name, body]) => [name, Object.fromEntries([...body.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map(m => [m[1], m[2]]))]));
+const colors = body => Object.fromEntries([...body.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map(m => [m[1], m[2]])), shared = colors(web('themes.css').match(/:root \{([^}]*)\}/)[1]);
+const schemes = Object.fromEntries([...web('themes.css').matchAll(/\[data-theme=(\w+)\] \{([^}]*)\}/g)].map(([, name, body]) => [name, { ...shared, ...colors(body) }]));
 
 const linear = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
 const luminance = h => { const [r, g, b] = linear(h); return .2126 * r + .7152 * g + .0722 * b; };
@@ -26,15 +27,22 @@ test('the schemes in the file, the settings screen, and the controller are the s
   for (const [name, s] of Object.entries(schemes)) assert.equal(luminance(s.ground) > .5 ? 'light' : 'dark', THEMES[name], name + ' is filed under the right mode');
   for (const [name, s] of Object.entries(schemes)) assert.deepEqual(Object.keys(s), Object.keys(schemes.harbor), name + ' defines every color');
 });
-test('the page uses only colors a scheme defines', () => { const used = new Set([...web('style.css').matchAll(/var\(--([\w-]+)\)/g)].map(m => m[1])); assert.deepEqual([...used].filter(u => !schemes.harbor[u]), []); });
+test('the page uses the colors a scheme defines, all of them and no others', () => { const used = new Set([...web('style.css').matchAll(/var\(--([\w-]+)\)/g)].map(m => m[1])); assert.deepEqual([...used].sort(), Object.keys(schemes.harbor).sort()); });
+test('status colors are the Claude app\'s own, the same in every scheme, and easy to tell apart for every kind of vision', () => {
+  for (const s of Object.values(schemes)) assert.deepEqual([s.need, s.done, s.busy], ['#fbb315', '#257de0', '#878787']);
+  const close = []; for (const [kind, m] of Object.entries(VISION)) for (const [a, b] of [['need', 'done'], ['need', 'busy'], ['done', 'busy']]) { const d = apart(shared[a], shared[b], m); if (d < .1) close.push(`${a} and ${b}, ${kind}: ${d.toFixed(3)}`); }
+  assert.deepEqual(close, []);
+});
+test('the light scheme is white, with cool grays', () => { const [r, g, b] = linear(schemes.violet.panel); assert.equal(schemes.violet.ground, '#ffffff'); assert.ok(b >= r && b >= g, schemes.violet.panel); });
 
 for (const [name, s] of Object.entries(schemes)) {
-  test(`${name}: text is readable`, () => {
-    const need = [['text', 'ground', 7], ['text', 'panel', 7], ['text', 'press', 4.5], ['quiet', 'ground', 4.5], ['quiet', 'panel', 4.5], ['alert', 'panel', 4.5], ['alert', 'ground', 4.5], ['on-accent', 'accent', 4.5], ['on-alert', 'alert', 4.5], ['on-strong', 'strong', 7], ['text', 'claude', 7], ['text', 'codex', 7], ['quiet', 'claude', 4.5], ['quiet', 'codex', 4.5], ['alert', 'claude', 3], ['alert', 'codex', 3], ['accent', 'claude', 3], ['accent', 'codex', 3], ['accent', 'ground', 3]];
-    const low = need.map(([a, b, min]) => [a, b, min, +contrast(s[a], s[b]).toFixed(2)]).filter(([, , min, got]) => got < min); assert.deepEqual(low, []);
+  const low = need => need.map(([a, b, min]) => [a, b, min, +contrast(s[a], s[b]).toFixed(2)]).filter(([, , min, got]) => got < min), light = THEMES[name] === 'light';
+  test(`${name}: text is readable`, () => assert.deepEqual(low([['text', 'ground', 7], ['text', 'panel', 7], ['text', 'soft', 7], ['quiet', 'ground', 4.5], ['quiet', 'panel', 4.5], ['on-accent', 'accent', 4.5], ['on-strong', 'strong', 7], ['muted-text', 'ground', 4.5],
+    ['text', 'claude', 7], ['text', 'codex', 7], ['quiet', 'claude', 4.5], ['quiet', 'codex', 4.5], ['on-need', 'need', 7], ['on-done', 'done', 4], ['on-muted', 'muted', 4]]), [])); // the last two are the app's own white on blue and red, for large words
+  test(`${name}: buttons, status, and the dial stand out from what is behind them`, () => assert.deepEqual(low([['panel', 'ground', light ? 1.25 : 1.15], ['accent', 'ground', 3], ...['ground', 'claude', 'codex'].flatMap(on => [['need-edge', on, 3], ['done', on, 3], ['busy', on, 2.7]])]), []));
+  test(`${name}: Claude and Codex differ slightly for every kind of vision, neither is bright, and Codex is not green`, () => {
+    for (const [kind, m] of Object.entries(VISION)) assert.ok(apart(s.claude, s.codex, m) >= .04, `${kind}: ${apart(s.claude, s.codex, m).toFixed(3)}`); assert.ok(apart(s.claude, s.codex, VISION.normal) < .1);
+    for (const app of ['claude', 'codex']) assert.ok(Math.hypot(...seen(s[app], VISION.normal).slice(1)) < .08, app); const [r, g, b] = linear(s.codex); assert.ok(g < Math.max(r, b));
   });
-  test(`${name}: finished and needs you, and Claude and Codex, stay apart for every kind of vision`, () => {
-    const close = []; for (const [kind, m] of Object.entries(VISION)) for (const [a, b] of [['accent', 'alert'], ['claude', 'codex']]) { const d = apart(s[a], s[b], m); if (d < .1) close.push(`${a} and ${b}, ${kind}: ${d.toFixed(3)}`); }
-    assert.deepEqual(close, []);
-  });
+  test(`${name}: where you are does not look like needs you or finished`, () => { for (const status of ['need', 'done']) assert.ok(apart(s.accent, s[status], VISION.normal) >= .1, status); });
 }

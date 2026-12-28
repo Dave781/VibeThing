@@ -24,3 +24,10 @@ test('a call ending does not move you', async () => { await x.set({ zoom: ZOOM }
 test('moving straight from one call to another guards the mic again', async () => {
   await x.set({ zoom: ZOOM }); await until(shown, 'calls'); await x.settled(); await x.set({ zoom: NONE, teams: TEAMS }); await x.b.sees('#callname', 'Teams call'); await x.b.key('Enter'); await x.b.sees('#note', 'Your call just started. Press again.'); assert.equal((await x.log('call')).length, 0);
 });
+test('a finger that lands as a call starts, and lifts later, never touches the mic', async () => {
+  await x.set({ zoom: { ...ZOOM, muted: true } }); await x.b.sees('#mic', 'Muted'); await x.b.touch('Start', await x.b.run('(r => [r.x + r.width / 2, r.y + r.height / 2])(mic.getBoundingClientRect())')); await x.settled(); await x.b.touch('End');
+  await x.b.sees('#note', 'Your call just started. Press again.'); assert.equal((await x.log('call')).length, 0);
+});
+test('holding the knob down is one press, even after the mic button was clicked', async () => {
+  await x.set({ zoom: ZOOM }); await until(shown, 'calls'); await x.settled(); await x.b.run("mic.focus()"); await x.b.hold('Enter', 6); await x.b.sees('#mic', 'Muted'); await new Promise(r => setTimeout(r, 400)); assert.equal((await x.log('call')).length, 1); assert.equal(await x.b.text('#mic'), 'Muted');
+});

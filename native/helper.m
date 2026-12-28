@@ -7,6 +7,7 @@
 #import <IOKit/usb/IOUSBLib.h>
 #import <IOKit/IOCFPlugIn.h>
 #import <CoreMediaIO/CMIOHardware.h>
+#import <EventKit/EventKit.h>
 
 #define JS(x) ((x) ? @YES : @NO) // a real true or false in the JSON, not 1 or 0
 
@@ -263,13 +264,13 @@ static NSString *audioText(AudioDeviceID d, AudioObjectPropertySelector sel) { /
   AudioObjectPropertyAddress a = addr(sel, GLOBAL); CFStringRef v = NULL; UInt32 s = sizeof v;
   return AudioObjectGetPropertyData(d, &a, 0, NULL, &s, &v) ? nil : CFBridgingRelease(v);
 }
-static NSArray *microphones(void) { // leaves out the loopback devices that call apps install for themselves
+static NSArray *microphones(BOOL inUse) { // all, or those any app is using now. Leaves out the loopback devices that call apps install for themselves
   AudioObjectPropertyAddress a = addr(kAudioHardwarePropertyDevices, GLOBAL), in = addr(kAudioDevicePropertyStreams, kAudioDevicePropertyScopeInput);
   AudioDeviceID d[64]; UInt32 size = sizeof d; if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &size, d)) return @[];
   NSMutableArray *out = [NSMutableArray array];
   for (UInt32 i = 0; i < size / sizeof *d; i++) {
     UInt32 n = 0; AudioObjectGetPropertyDataSize(d[i], &in, 0, NULL, &n);
-    if (!n || audioNumber(d[i], kAudioDevicePropertyTransportType, GLOBAL) == kAudioDeviceTransportTypeAggregate) continue;
+    if (!n || (inUse && !audioNumber(d[i], kAudioDevicePropertyDeviceIsRunningSomewhere, GLOBAL)) || audioNumber(d[i], kAudioDevicePropertyTransportType, GLOBAL) == kAudioDeviceTransportTypeAggregate) continue;
     NSString *uid = audioText(d[i], kAudioDevicePropertyDeviceUID), *name = audioText(d[i], kAudioObjectPropertyName);
     if (uid && name && !matches(name, @"^(ZoomAudioDevice|Microsoft Teams Audio)")) [out addObject:@{ @"id": uid, @"name": name, @"device": @(d[i]), @"current": JS(d[i] == defaultDevice(YES)) }];
   }
@@ -319,7 +320,7 @@ static BOOL useCamera(NSString *uid) { // macOS has no system-wide camera choice
   return NO;
 }
 static BOOL useMicrophone(NSString *uid) { // changes the Mac's microphone, then makes sure Zoom follows it
-  AudioDeviceID d = 0; for (NSDictionary *m in microphones()) if ([m[@"id"] isEqual:uid]) d = [m[@"device"] unsignedIntValue];
+  AudioDeviceID d = 0; for (NSDictionary *m in microphones(NO)) if ([m[@"id"] isEqual:uid]) d = [m[@"device"] unsignedIntValue];
   if (!d) return NO;
   BOOL (^on)(void) = ^BOOL { return audioNumber(d, kAudioDevicePropertyDeviceIsRunningSomewhere, GLOBAL) != 0; }; BOOL wasOn = on();
   AudioObjectPropertyAddress a = addr(kAudioHardwarePropertyDefaultInputDevice, GLOBAL);
@@ -337,12 +338,95 @@ static BOOL macIsDark(void) { // also right when the Mac switches by itself at s
   return [v isKindOfClass:NSString.class] && [v caseInsensitiveCompare:@"Dark"] == NSOrderedSame;
 }
 
+#pragma mark - Meetings on the calendar
+
+#define JOINLINK @"zoom\\.us/|teams\\.(microsoft|live)\\.com/|meet\\.google\\.com/|webex\\.com/"
+
+static NSString *oneLine(NSString *s) { // a line separator or half an emoji in a title would make the whole reply unreadable
+  s = [s ?: @"" stringByReplacingOccurrencesOfString:@"[\\s\\p{Cs}]+" withString:@" " options:NSRegularExpressionSearch range:NSMakeRange(0, s.length)];
+  return [s stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+}
+static NSNumber *millis(NSDate *d) { return @(llround(d.timeIntervalSince1970 * 1000)); }
+static NSDictionary *meeting(EKEvent *e) { // nil for one that is all day, cancelled, or declined
+  EKParticipantStatus mine = EKParticipantStatusUnknown; BOOL people = e.organizer && !e.organizer.isCurrentUser;
+  for (EKParticipant *p in e.attendees) {
+    if (p.isCurrentUser) mine = p.participantStatus;
+    else if (p.participantType != EKParticipantTypeRoom && p.participantType != EKParticipantTypeResource) people = YES;
+  }
+  if (e.isAllDay || e.status == EKEventStatusCanceled || mine == EKParticipantStatusDeclined) return nil;
+  for (NSString *s in @[e.URL.absoluteString ?: @"", e.location ?: @"", e.notes ?: @""]) if (matches(s, JOINLINK)) people = YES;
+  NSString *key = e.calendarItemExternalIdentifier ?: e.eventIdentifier; // the same for every repeat of an event, so the start is part of the id
+  return @{ @"id": [NSString stringWithFormat:@"%@/%@", key, millis(e.startDate)], @"title": oneLine(e.title), @"start": millis(e.startDate), @"end": millis(e.endDate), @"people": JS(people) };
+}
+static NSArray *calendarsNamed(NSString *name, NSArray<EKCalendar *> *all) { // by their own name, or else by their account's
+  NSMutableArray *own = [NSMutableArray array], *account = [NSMutableArray array]; name = name.lowercaseString;
+  for (EKCalendar *c in all) { if ([c.title.lowercaseString isEqual:name]) [own addObject:c]; if ([c.source.title.lowercaseString isEqual:name]) [account addObject:c]; }
+  return own.count ? own : account;
+}
+// Events that start from 15 minutes ago to 60 from now, or nil when no calendar has that name.
+// Asks the store once a minute, or when it says something changed, and answers from memory otherwise.
+static NSArray *upcoming(EKEventStore *store, NSString *name, double now) {
+  static NSArray *known; static NSString *knownFor; static double fetched, refreshed; static _Atomic BOOL changed; static dispatch_once_t once;
+  dispatch_once(&once, ^{ [NSNotificationCenter.defaultCenter addObserverForName:EKEventStoreChangedNotification object:nil queue:nil usingBlock:^(NSNotification *n) { changed = YES; }]; }); // on any thread
+  if (now - refreshed >= 300) { refreshed = now; dispatch_async(dispatch_get_main_queue(), ^{ [store refreshSourcesIfNecessary]; }); } // once this reply is out
+  if (changed || now - fetched >= 60 || ![name isEqual:knownFor]) {
+    changed = NO; fetched = now; knownFor = name; // before asking, so a change in the meantime counts
+    NSArray *in = name.length ? calendarsNamed(name, [store calendarsForEntityType:EKEntityTypeEvent]) : nil; NSMutableArray *list = in.count || !name.length ? [NSMutableArray array] : nil;
+    NSDate *from = [NSDate dateWithTimeIntervalSince1970:now - 15 * 60], *to = [NSDate dateWithTimeIntervalSince1970:now + 62 * 60]; // two minutes more, for the answers from memory
+    if (list) for (EKEvent *e in [store eventsMatchingPredicate:[store predicateForEventsWithStartDate:from endDate:to calendars:in]]) { NSDictionary *m = meeting(e); if (m) [list addObject:m]; }
+    known = list;
+  }
+  return [known filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *m, id _) { double wait = [m[@"start"] doubleValue] / 1000 - now; return wait >= -15 * 60 && wait <= 60 * 60; }]];
+}
+
+#pragma mark - Meeting alerts on the screen (Notification Center)
+
+// The only way out for anything read off the screen. What is not a meeting alert is private.
+static NSDictionary *meetingAlert(NSString *kind, NSString *key, NSString *label, NSDictionary *texts) {
+  if (![label hasPrefix:@"Calendar, "] && ![texts.allValues containsObject:@"calendar.google.com"]) return nil; // a browser puts the site's name on a line of its own
+  return @{ @"id": key ?: @"", @"title": oneLine(texts[@"title"] ?: label), @"text": oneLine([[texts objectsForKeys:@[@"subtitle", @"body"] notFoundMarker:@""] componentsJoinedByString:@" "]),
+            @"stays": JS(![kind hasPrefix:@"AXNotificationCenterBanner"]) }; // banners hide by themselves, piled up or not
+}
+static NSArray *meetingAlerts(BOOL *stacked) { // nil when the screen cannot be read
+  NSDictionary *session = CFBridgingRelease(CGSessionCopyCurrentDictionary()); if (!session || [session[@"CGSSessionScreenIsLocked"] boolValue] || !AXIsProcessTrusted()) return nil;
+  id app = axApp(@"com.apple.notificationcenterui", 0.2); if (!app) return nil;
+  // Tells "nothing there" from "no answer", since an alert that only seems gone would be cleared on the device too. The first missing answer ends it.
+  __block BOOL lost = NO; CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + 0.4;
+  id (^get)(id, NSString *) = ^id(id e, NSString *name) {
+    if (lost || CFAbsoluteTimeGetCurrent() > end) { lost = YES; return nil; }
+    CFTypeRef v = NULL; AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)e, 0.2); AXError err = AXUIElementCopyAttributeValue((__bridge AXUIElementRef)e, (__bridge CFStringRef)name, &v);
+    if (err && err != kAXErrorNoValue && err != kAXErrorAttributeUnsupported) lost = YES;
+    return err ? nil : CFBridgingRelease(v);
+  };
+  NSMutableArray *found = [NSMutableArray array], *q = [NSMutableArray array];
+  for (id w in get(app, @"AXWindows")) if (![get(w, @"AXSubrole") isEqual:@"AXUnknown"]) [q addObject:w]; // the unknown ones are widgets
+  for (NSUInteger i = 0; i < q.count; i++) {
+    NSString *kind = get(q[i], @"AXSubrole"); NSArray *kids = get(q[i], @"AXChildren") ?: @[];
+    if (![kind hasPrefix:@"AXNotificationCenter"]) { [q addObjectsFromArray:kids]; continue; }
+    NSMutableDictionary *texts = [NSMutableDictionary dictionary];
+    for (id k in kids) { NSString *name = get(k, @"AXIdentifier"); id v = get(k, @"AXValue"); if (name && [v isKindOfClass:NSString.class]) texts[name] = v; }
+    NSDictionary *a = meetingAlert(kind, get(q[i], @"AXIdentifier"), get(q[i], @"AXDescription"), texts); if (a) [found addObject:a];
+    if ([kind hasSuffix:@"Stack"]) *stacked = YES;
+  }
+  return lost ? nil : found;
+}
+static NSDictionary *meetings(NSString *name, double now) { // reads only: the app is what asks for access
+  static EKAuthorizationStatus access; static double asked; static EKEventStore *store;
+  if (now - asked >= 60) { asked = now; access = [EKEventStore authorizationStatusForEntityType:EKEntityTypeEvent]; } // each time costs macOS far more than all the rest of this
+  BOOL ok = access == EKAuthorizationStatusFullAccess, stacked = NO; if (!ok) store = nil; else if (!store) store = [EKEventStore new]; // one made before access is given stays empty
+  NSArray *events = ok ? upcoming(store, name, now) : @[], *alerts = meetingAlerts(&stacked);
+  return @{ @"access": ok ? @"ok" : access == EKAuthorizationStatusNotDetermined ? @"ask" : @"denied", @"found": JS(events), @"events": events ?: @[], @"alerts": alerts ?: NSNull.null, @"stacked": JS(stacked) };
+}
+
 #pragma mark - Command loop
 
 static id handle(NSDictionary *q) {
   NSString *c = q[@"cmd"]; int v = [q[@"value"] intValue];
-  if ([c isEqual:@"status"]) return @{ @"output": outputState(), @"litra": litraState(), @"dark": JS(macIsDark()),
-    @"front": NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier ?: @"" };
+  if ([c isEqual:@"status"]) {
+    NSMutableDictionary *r = [@{ @"output": outputState(), @"dark": JS(macIsDark()), @"front": NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier ?: @"" } mutableCopy];
+    if ([q[@"light"] boolValue]) r[@"litra"] = litraState(); // takes about 0.2 seconds, and a knob turn waits behind it, so only on request
+    return r;
+  }
   if ([c isEqual:@"camera"]) return camState();
   if ([c isEqual:@"volume"]) { Float32 level = MAX(0, MIN(100, v)) / 100.0f; return @(setOutput(VOLUME, &level)); }
   if ([c isEqual:@"mute"]) { UInt32 on = v != 0; return @(setOutput(kAudioDevicePropertyMute, &on)); }
@@ -350,13 +434,14 @@ static id handle(NSDictionary *q) {
   if ([c isEqual:@"litra.brightness"]) { v = MAX(20, MIN(250, v)); return @(litraSend(0x4c, v >> 8, v & 255) == kIOReturnSuccess); }
   if ([c isEqual:@"litra.temperature"]) { v = MAX(2700, MIN(6500, v)) / 100 * 100; return @(litraSend(0x9c, v >> 8, v & 255) == kIOReturnSuccess); }
   if ([c isEqual:@"camera.set"]) return @(camSet(q[@"name"], v));
-  if ([c isEqual:@"calls"]) return @{ @"zoom": zoomState((v & 2) != 0), @"teams": teamsState((v & 1) != 0), @"trusted": JS(AXIsProcessTrusted()) };
+  if ([c isEqual:@"calls"]) return @{ @"zoom": zoomState((v & 2) != 0), @"teams": teamsState((v & 1) != 0), @"trusted": JS(AXIsProcessTrusted()), @"mic": JS(microphones(YES).count) };
   if ([c isEqual:@"call"]) return @(callAction(q[@"app"], q[@"what"]));
   if ([c isEqual:@"media"]) return @(mediaKey(v));
   if ([c isEqual:@"devices"]) {
-    NSMutableArray *mics = [NSMutableArray array]; for (NSDictionary *m in microphones()) [mics addObject:@{ @"id": m[@"id"], @"name": m[@"name"], @"current": m[@"current"] }];
+    NSMutableArray *mics = [NSMutableArray array]; for (NSDictionary *m in microphones(NO)) [mics addObject:@{ @"id": m[@"id"], @"name": m[@"name"], @"current": m[@"current"] }];
     return @{ @"mics": mics, @"cameras": cameras() };
   }
+  if ([c isEqual:@"meetings"]) return meetings([q[@"calendar"] isKindOfClass:NSString.class] ? q[@"calendar"] : @"", NSDate.date.timeIntervalSince1970);
   if ([c isEqual:@"mic.use"]) return @(useMicrophone(q[@"device"]));
   if ([c isEqual:@"camera.use"]) return @(useCamera(q[@"device"]));
   return nil;
