@@ -63,19 +63,19 @@ test('ages read naturally', () => assert.deepEqual([5e3, 3 * MIN, 125 * MIN, 50 
 
 test('the reader combines both apps from files on disk', async t => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'controller-home-')); t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  const desk = path.join(home, 'Library/Application Support/Claude/claude-code-sessions/a/b'), codex = path.join(home, '.codex'); fs.mkdirSync(desk, { recursive: true }); fs.mkdirSync(codex);
+  const desk = path.join(home, 'claude/a/b'), codex = path.join(home, '.codex'); fs.mkdirSync(desk, { recursive: true }); fs.mkdirSync(codex);
   fs.writeFileSync(path.join(desk, `local_${id(1)}.json`), JSON.stringify(record(1))); fs.writeFileSync(path.join(desk, 'local_half.json'), '{"sessionId":');
   const roll = path.join(codex, 'r.jsonl'); fs.writeFileSync(roll, 'x'.repeat(700 * 1024) + '\n' + event('task_started') + '\n' + event('task_complete') + '\n'); fs.utimesSync(roll, (NOW - 2 * MIN) / 1000, (NOW - 2 * MIN) / 1000);
   let db = new DatabaseSync(path.join(codex, 'state_5.sqlite')); db.exec('create table threads (id, name, title, preview, rollout_path, updated_at, archived, thread_source, source)');
   const add = db.prepare('insert into threads values (?, ?, ?, ?, ?, ?, ?, ?, ?)'), at = Math.floor(NOW / 1000) - 120;
   add.run(id(5), '', 'Codex task', '', roll, at, 0, null, 'vscode'); add.run(id(6), '', 'Helper', '', roll, at, 0, 'subagent', 'x'); add.run(id(7), '', 'Old', '', roll, at, 1, null, 'vscode'); db.close();
   db = new DatabaseSync(path.join(codex, '.codex-global-state.sqlite')); db.exec('create table settings (scope, key, value)'); db.prepare('insert into settings values (?, ?, ?)').run('s', 'electron-thread-read-state-v1', JSON.stringify({ unreadByIdentity: { a: { b: [id(5), id(6), id(7)] } } })); db.close();
-  const logs = [], reader = createSessionReader({ home, DatabaseSync, now: () => NOW, claude: async () => [], log: m => logs.push(m) });
+  const logs = [], reader = createSessionReader({ claudeFolders: () => [path.join(home, 'claude')], claudeApp: 'claude', codex: path.join(home, '.codex'), DatabaseSync, now: () => NOW, claude: async () => [], log: m => logs.push(m) });
   assert.deepEqual((await reader.read()).map(s => [s.app, s.title, s.reason, s.ago]), [['Codex', 'Codex task', 'Finished', '2 min ago'], ['Claude', 'Task 1', 'Finished', '5 min ago']]);
   reader.markSeen('codex:' + id(5)); assert.deepEqual((await reader.read()).map(s => s.app), ['Claude']);
-  reader.setFront('com.anthropic.claudefordesktop'); assert.deepEqual(await reader.read(), [], 'the session on screen counts as seen'); assert.deepEqual(logs, []);
+  reader.setFront('claude'); assert.deepEqual(await reader.read(), [], 'the session on screen counts as seen'); assert.deepEqual(logs, []);
 });
 test('one app failing does not hide the other, and is logged once', async t => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'controller-home-')); t.after(() => fs.rmSync(home, { recursive: true, force: true })); const logs = [];
-  const r = createSessionReader({ home, DatabaseSync, claude: async () => { throw new Error('not installed'); }, log: m => logs.push(m) }); assert.deepEqual(await r.read(), []); await r.read(); assert.deepEqual(logs, ['Claude sessions: not installed']);
+  const r = createSessionReader({ claudeFolders: () => [path.join(home, 'claude')], claudeApp: 'claude', codex: path.join(home, '.codex'), DatabaseSync, claude: async () => { throw new Error('not installed'); }, log: m => logs.push(m) }); assert.deepEqual(await r.read(), []); await r.read(); assert.deepEqual(logs, ['Claude sessions: not installed']);
 });

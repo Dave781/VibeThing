@@ -102,7 +102,7 @@ test('unknown actions, names, and devices are refused', async () => {
   assert.equal(sent.length, before, 'nothing reached the helpers');
 });
 
-test('open uses the fixed app list', async () => { const { c, opened } = setup(); await c.run({ do: 'open', app: 'zoom' }); assert.deepEqual(opened, ['us.zoom.xos']); });
+test('open uses the fixed app list', async () => { const { c, opened } = setup(); await c.run({ do: 'open', app: 'zoom' }); assert.deepEqual(opened, ['zoom']); });
 
 const DEFAULT = { mode: 'auto', dark: 'harbor', light: 'paper', sort: 'needs' };
 function withSettings(saved) { // `mac` sets what the Mac reports next

@@ -15,12 +15,12 @@ test('it counts what needs you, and turns the dial the alert color', async () =>
 test('with only finished sessions it counts those, quietly', async () => { await x.show([session(1, 'finished')]); await x.b.sees('#what', 'finished'); assert.equal(await x.b.run("  document.getElementById('dial').className"), 'idle'); });
 test('the knob picks a session and a press opens it', async () => {
   await x.show([session(1, 'waiting'), session(2, 'finished')]); await x.b.sees('#rows .on b', 'Task 1'); await x.b.knob(1); await x.b.sees('#rows .on b', 'Task 2'); await x.b.key('Enter');
-  await x.b.sees('#note', 'Opened in Codex on your Mac.'); assert.deepEqual(x.urls, ['app://open/2']); assert.equal((await x.log('volume')).length, 0, 'the knob did not change the volume');
+  await x.b.sees('#note', 'Opened in Codex on your computer.'); assert.deepEqual(x.urls, ['app://open/2']); assert.equal((await x.log('volume')).length, 0, 'the knob did not change the volume');
 });
 test('tapping opens a session, and its earlier repeats count as read too', async () => { await x.show([session(1, 'finished', { earlier: ['s7'] })]); await x.b.sees('#value', '1'); await x.b.tap('#rows button'); await x.b.sees('#clear h1', 'Nothing needs you'); assert.deepEqual(x.urls, ['app://open/1']); assert.deepEqual(x.seen, ['s1', 's7']); });
 test('on another screen a new one raises an alert that opens it', async () => {
   await x.show([session(1, 'finished')]); await x.b.key('2'); await x.show([session(2, 'waiting'), session(1, 'finished')]); await x.b.sees('#alerttitle', 'Task 2'); await x.b.sees('#alertwhy', 'Needs permission. Tap to open.'); assert.equal(await x.b.run("document.getElementById('alert').className"), 'on codex');
-  await x.b.tap('#alert'); await x.b.sees('#note', 'Opened in Codex on your Mac.'); assert.deepEqual(x.urls, ['app://open/2']);
+  await x.b.tap('#alert'); await x.b.sees('#note', 'Opened in Codex on your computer.'); assert.deepEqual(x.urls, ['app://open/2']);
 });
 const dot = () => x.b.run("document.getElementById('dot').className + ' ' + document.getElementById('dot').textContent"), alerting = () => x.b.run("document.getElementById('alert').className"), pause = ms => new Promise(r => setTimeout(r, ms));
 const becomes = async (f, want) => { let got; for (let i = 0; i < 100; i++) { got = await f(); if (got === want) return; await pause(20); } assert.equal(got, want); };
@@ -60,6 +60,6 @@ test('the circle on the left shows priority: alert color, finished color, and a 
   assert.deepEqual(c.map(x => [x.kind, x.ring, x.left, x.middle]), [['waiting', false, true, true], ['finished', false, true, true], ['working', true, true, true]]); assert.equal(new Set(c.map(x => x.fill)).size, 3); assert.equal(c[2].fill, 'rgba(0, 0, 0, 0)');
 });
 test('whatever needs you is already selected, so a press opens it, whichever sort is on', async () => {
-  await x.show([session(1, 'finished', { at: 9 }), session(2, 'working', { at: 8 }), session(3, 'waiting', { at: 2 })]); await x.b.sees('#value', '1'); await x.b.tap('[data-sort=recent]'); await x.b.sees('#sorts .on', 'Recent'); await x.b.sees('#rows .on b', 'Task 3'); assert.equal(await x.b.run("document.querySelector('#rows b').textContent"), 'Task 1'); await x.b.key('Enter'); await x.b.sees('#note', 'Opened in Claude on your Mac.'); assert.deepEqual(x.urls, ['app://open/3']);
+  await x.show([session(1, 'finished', { at: 9 }), session(2, 'working', { at: 8 }), session(3, 'waiting', { at: 2 })]); await x.b.sees('#value', '1'); await x.b.tap('[data-sort=recent]'); await x.b.sees('#sorts .on', 'Recent'); await x.b.sees('#rows .on b', 'Task 3'); assert.equal(await x.b.run("document.querySelector('#rows b').textContent"), 'Task 1'); await x.b.key('Enter'); await x.b.sees('#note', 'Opened in Claude on your computer.'); assert.deepEqual(x.urls, ['app://open/3']);
 });
 test('your own pick stays put when the list changes under it', async () => { await x.show([session(1, 'finished', { at: 9 }), session(2, 'finished', { at: 8 })]); await x.b.sees('#rows .on b', 'Task 1'); await x.b.knob(1); await x.b.sees('#rows .on b', 'Task 2'); await x.show([session(4, 'waiting', { at: 10 }), session(1, 'finished', { at: 9 }), session(2, 'finished', { at: 8 })]); await becomes(dot, 'urgent 1'); await x.b.sees('#rows .on b', 'Task 2'); });

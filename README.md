@@ -26,6 +26,16 @@ The app starts the controller again if it crashes. To stop it, click its icon in
 - Force Quit leaves the controller running behind the app. Use Quit.
 - To run it in a terminal instead, use `npm run build` once, then `npm start`.
 
+### Windows: not tested
+
+The `windows` folder holds a Windows version of the app and helper. **It has never been built or run**, so expect to fix things before it works. It is written to use the C# compiler that comes with Windows. The page and most of the service are shared with the Mac.
+
+With Node 24 and `adb` on your PATH, `npm run install-app:windows` should build it, open it, and start it at sign-in. What to know before trying it:
+
+- The Zoom button names are a guess. The Teams ones are [button IDs recorded in 2022](https://tdalon.blogspot.com/2022/07/ahk-teams-uiautomation.html).
+- The camera is chosen in Zoom itself, not from the Car Thing.
+- `device/install.sh` and the `native` and `app` tests are for the Mac only.
+
 ## Controls
 
 | Control | Sessions | Calls | Music | Desk | Settings |
@@ -123,8 +133,10 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 | `lib/web.mjs` | Web server on 127.0.0.1 only, with a new key on every run |
 | `lib/device.mjs` | Finds the Car Thing and keeps it on the page |
 | `lib/helper.mjs` | Talks to the native helper |
+| `lib/platform.mjs` | What differs between the Mac and Windows |
 | `native/helper.m` | Volume, light, webcam, call buttons, and media keys |
 | `native/nowplaying.js` | Reads the current track from macOS |
+| `windows/` | The Windows app and helper. Not tested. |
 | `web/` | The page, written for the Car Thing's Chromium 69 |
 | `device/` | Standby page and its installer |
 
