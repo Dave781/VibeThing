@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Controller</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<nav id="tabs"><button data-tab="calls">Calls</button><button data-tab="music">Music</button><button data-tab="light">Light</button><button data-tab="camera">Camera</button><div id="micflag"></div></nav>
+<main>
+  <section id="calls">
+    <h1 id="callname"></h1>
+    <div id="incall"><button id="mic" data-call="mic"></button>
+      <div class="row"><button data-call="cam" id="cam"></button><button data-call="hand" id="hand"></button><button id="leave">Leave</button></div></div>
+    <div id="nocall"><p id="callhelp"></p><div class="row"><button data-open="zoom">Open Zoom</button><button data-open="teams">Open Teams</button></div></div>
+    <div id="devices" class="row"><button data-pick="mic"><small>Microphone</small><b id="micname"></b></button><button data-pick="camera"><small>Camera</small><b id="cameraname"></b></button></div>
+  </section>
+  <section id="music">
+    <div id="track"><div id="art"></div><div id="words"><h1 id="title"></h1><p id="artist"></p></div></div>
+    <div class="row"><button data-media="previous">Previous</button><button data-media="play" id="play"></button><button data-media="next">Next</button></div>
+    <button id="speaker"></button>
+  </section>
+  <section id="light">
+    <h1 id="lightname"></h1><button id="lamp"></button>
+    <label for="warmth" id="warmthname"></label><input id="warmth" type="range" min="2700" max="6500" step="100">
+  </section>
+  <section id="camera">
+    <h1 id="camname"></h1>
+    <div class="row"><button id="autofocus"></button><button id="autowhite"></button></div>
+    <label for="cambright" id="cambrightname"></label><input id="cambright" type="range">
+    <label for="camcontrast" id="camcontrastname"></label><input id="camcontrast" type="range">
+  </section>
+  <section id="picker"><h1 id="pickname"></h1><div id="choices"></div></section>
+</main>
+<aside id="dial"><svg viewBox="0 0 290 424" width="290" height="424"><g id="ticks"></g></svg><div id="reading"><b id="value"></b><span id="what"></span><small id="press"></small></div></aside>
+<div id="note" role="status"></div>
+<script src="/app.js"></script></body></html>
