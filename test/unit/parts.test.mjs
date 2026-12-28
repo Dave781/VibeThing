@@ -8,7 +8,10 @@ import { createController } from '../../lib/controller.mjs';
 import { createWeb } from '../../lib/web.mjs';
 import { createSpotify } from '../../lib/spotify.mjs';
 import { fakeSpotify, fakeVault } from '../fakes/spotify.mjs';
+import { execFileSync } from 'node:child_process';
+import { crc32 } from 'node:zlib';
 import { createLink, findSerial, STANDBY } from '../../lib/device.mjs';
+import { withPicture } from '../../device/logo.mjs';
 
 const FAKE = path.join(import.meta.dirname, '../fakes/helper.mjs');
 const node = (code, o) => createHelper(process.execPath, ['-e', code], o);
@@ -75,6 +78,23 @@ test('the link loads the page only when needed, and hands the screen back', asyn
 test('an unplugged device is reported once, not on every check', async () => {
   const lines = [], link = createLink({ port: 1, devtoolsPort: 2, page: 'x', adb: async () => '', log: (...a) => lines.push(a.join(' ')), go: async () => assert.fail('should not navigate') });
   await link.keep(); await link.keep(); assert.deepEqual(lines, ['Car Thing not reachable: not plugged in']); await link.release();
+});
+// The recovery that runs on the Car Thing, on a clock of its own. It prints the second of each try.
+const recovery = (rules, seconds) => execFileSync('/bin/sh', ['-c', `. device/usb-recovery.sh test; t=0; sleep() { t=$((t + 10)); [ $t -le ${seconds} ]; }; ${rules}; replug() { echo $t; }; watch`], { cwd: path.join(import.meta.dirname, '../..'), encoding: 'utf8' }).trim().split('\n').filter(Boolean).map(Number);
+test('the Car Thing connects USB again when the controller stops answering, and leaves it alone while it answers', { skip: process.platform === 'win32' }, () => {
+  assert.deepEqual(recovery('answers() { true; }; plugged() { true; }', 900), []);
+  assert.deepEqual(recovery('answers() { [ $t -lt 100 ] || [ $t -gt 130 ]; }; plugged() { true; }', 900), [120], 'and stops once it is back');
+  assert.deepEqual(recovery('answers() { false; }; plugged() { false; }', 150), [30, 60, 90, 120, 150], 'often while no computer is there');
+  assert.deepEqual(recovery('answers() { false; }; plugged() { true; }', 1400), [30, 90, 210, 450, 750, 1050, 1350], 'and less and less often when one is, but does not run this');
+  assert.deepEqual(recovery('answers() { false; }; plugged() { [ $t -lt 300 ] || [ $t -gt 400 ]; }', 440), [30, 90, 210, 300, 330, 360, 390, 420], 'at once when it is unplugged, and soon again after');
+});
+
+test('the startup picture is swapped without moving or changing anything else', () => {
+  const picture = fs.readFileSync(path.join(import.meta.dirname, '../../device/startup.bmp')), other = Buffer.from(picture).fill(7, 138), items = [['bad_charger', other], ['bootup_spotify', other], ['burn_mode', other]], storage = Buffer.alloc(8 << 20, 0);
+  storage.writeUInt32LE(2, 4); storage.write('AML_RES!', 8); storage.writeUInt32LE(3, 20); let start = 256; items.forEach(([name, data], i) => { const at = 64 + i * 64; storage.writeUInt32LE(0x27051956, at); storage.writeUInt32LE(data.length, at + 8); storage.writeUInt32LE(start, at + 12); storage.writeUInt32LE(crc32(data), at + 24); storage.write(name, at + 32); data.copy(storage, start); start += data.length + 10; });
+  const was = Buffer.from(storage), next = withPicture(storage, picture), at = 256 + other.length + 10; assert.ok(storage.equals(was), 'the backup is not touched'); assert.ok(next.subarray(at, at + picture.length).equals(picture)); assert.equal(next.readUInt32LE(152), crc32(picture)); assert.ok(withPicture(next, other).equals(was));
+  const damaged = change => { const b = Buffer.from(was); change(b); return () => withPicture(b, picture); }; assert.throws(damaged(b => b.write('X', 8)), /Nothing was changed/); assert.throws(damaged(b => b.writeUInt32LE(9, 0)), /way this does not know/); assert.throws(damaged(b => b.writeUInt32LE(1, 128)), /damaged/); assert.throws(damaged(b => b.write('x', 160)), /no picture called/);
+  assert.throws(damaged(b => { b[at + 200] ^= 1; }), /not the kind/); assert.throws(() => withPicture(was, picture.subarray(0, -2)), /not the kind/); assert.throws(() => withPicture(was, Buffer.from(picture).fill(1, 18, 22)), /not the kind/, 'another width');
 });
 test('the page avoids syntax the Car Thing browser (Chromium 69) cannot read', () => {
   const web = f => fs.readFileSync(path.join(import.meta.dirname, '../../web', f), 'utf8');
