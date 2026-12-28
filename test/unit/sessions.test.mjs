@@ -8,7 +8,7 @@ import { claudeSessions, codexSessions, readTail, group, SORTS, ago, createSessi
 
 const NOW = 1.8e12, MIN = 6e4, DAY = 864e5, id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const record = (n, o = {}) => ({ sessionId: 'local_' + id(n), cliSessionId: id(n), title: 'Task ' + n, isArchived: false, lastFocusedAt: NOW - 60 * MIN, lastTurnEdgeAt: NOW - 5 * MIN, lastActivityAt: NOW - 5 * MIN, ...o });
-const claude = (records, live = [], o = {}) => claudeSessions({ records, live, now: NOW, ...o });
+const running = records => records.map(r => ({ sessionId: r.cliSessionId, status: 'idle' })), claude = (records, live = running(records), o = {}) => claudeSessions({ records, live, now: NOW, ...o });
 const brief = l => l.map(s => `${s.status}: ${s.reason}${s.reviewed ? ', seen' : ''}`);
 
 test('Claude: each kind of waiting is named', () => {
@@ -20,13 +20,13 @@ test('Claude: finished means it ended after you last looked, within a day', () =
   assert.deepEqual(brief(claude([record(1)])), ['finished: Finished']);
   assert.deepEqual(brief(claude([record(1, { lastFocusedAt: NOW - MIN })])), ['idle: Reviewed'], 'already read');
   assert.deepEqual(brief(claude([record(1, { lastTurnEdgeAt: NOW - DAY, lastFocusedAt: 0 })])), ['idle: Finished'], 'a day old');
-  assert.deepEqual(brief(claude([record(1)], [], { seen: { ['claude:local_' + id(1)]: NOW - MIN } })), ['idle: Reviewed'], 'opened from here');
+  assert.deepEqual(brief(claude([record(1)], undefined, { seen: { ['claude:local_' + id(1)]: NOW - MIN } })), ['idle: Reviewed'], 'opened from here');
   assert.deepEqual(brief(claude([record(1, { lastTurnEdgeAt: undefined })])), ['idle: Open'], 'nothing has run in it yet');
 });
-test('Claude: every active session is listed, which is not archived, and running now or used in the last week', () => {
-  const idle = [{ sessionId: id(1), status: 'idle' }], used = d => record(1, { lastActivityAt: NOW - d * DAY, lastTurnEdgeAt: NOW - d * DAY });
-  assert.equal(claude([used(7)]).length, 1); assert.deepEqual(claude([used(7.01)]), []); assert.deepEqual(brief(claude([used(30)], idle)), ['idle: Reviewed'], 'old, but running');
-  assert.deepEqual(claude([record(1, { isArchived: true })], idle), [], 'archived, even while it runs'); assert.equal(claude([used(3)])[0].at, NOW - 3 * DAY);
+test('Claude: only sessions running on this computer are listed, and one that finished until you have looked at it', () => {
+  const used = d => record(1, { lastActivityAt: NOW - d * DAY, lastTurnEdgeAt: NOW - d * DAY }), looked = record(1, { lastFocusedAt: NOW });
+  assert.deepEqual(brief(claude([looked])), ['idle: Reviewed']); assert.deepEqual(claude([looked], []), [], 'closed, and nothing left to check'); assert.deepEqual(brief(claude([record(1)], [])), ['finished: Finished'], 'closed before you looked');
+  assert.deepEqual(brief(claude([used(30)])), ['idle: Reviewed'], 'old, but running'); assert.deepEqual(claude([used(1)], []), []); assert.deepEqual(claude([record(1, { isArchived: true })]), [], 'archived, even while it runs'); assert.equal(claude([used(3)])[0].at, NOW - 3 * DAY);
 });
 test('Claude: looking at one that waits marks it, until it asks again', () => {
   const ask = (o, seen) => brief(claude([record(1, o)], [{ sessionId: id(1), status: 'waiting' }], { seen })); assert.deepEqual(ask({}), ['waiting: Waiting for you']); assert.deepEqual(ask({ lastFocusedAt: NOW - 4 * MIN }), ['waiting: Waiting for you, seen']);
@@ -56,24 +56,25 @@ test('Codex: the end of a session file shows running, finished, and asked', () =
   assert.deepEqual(readTail('nothing useful'), { running: null, asked: false, ended: undefined });
   assert.equal(readTail([event('task_started'), event('task_complete', NOW)].join('\n')).ended, NOW, 'when it finished'); assert.equal(readTail([event('task_complete', NOW), event('task_started')].join('\n')).ended, undefined, 'it is running again');
 });
-test('Codex: unread threads need you, and read ones stay in the list', () => {
-  const run = (tail, o = {}) => brief(codexSessions({ threads: [{ id: id(1), title: 'T', at: NOW }], unread: new Set([id(1)]), tail: () => ({ touched: NOW - MIN, ...tail }), now: NOW, ...o })), read = { unread: new Set() }, seen = { seen: { ['codex:' + id(1)]: NOW } };
+test('Codex: unread threads need you, and read ones stay in the list while they are open', () => {
+  const run = (tail, o = {}) => brief(codexSessions({ threads: [{ id: id(1), title: 'T', at: NOW }], unread: new Set([id(1)]), open: new Set([id(1)]), tail: () => ({ touched: NOW - MIN, ...tail }), now: NOW, ...o })), read = { unread: new Set() }, seen = { seen: { ['codex:' + id(1)]: NOW } };
   assert.deepEqual(run({ running: false }), ['finished: Finished']); assert.deepEqual(run({ running: false, asked: true }), ['waiting: Asked a question']);
   assert.deepEqual(run({ running: true }), ['working: Working']); assert.deepEqual(run({ running: false }, read), ['idle: Reviewed']);
   assert.deepEqual(run({ running: true, touched: NOW - 60 * MIN }, read), ['idle: Open'], 'a crashed turn is not working');
   assert.deepEqual(run({ running: false }, seen), ['idle: Reviewed'], 'opened from here');
   for (const o of [read, seen]) assert.deepEqual(run({ running: false, asked: true }, o), ['waiting: Asked a question, seen'], 'read, and still not answered');
   assert.deepEqual(run({ running: true, asked: true }, read), ['waiting: Asked a question'], 'a turn that waits for you is not in the unread list yet'); assert.deepEqual(run({ running: false, asked: true, touched: NOW - 2 * DAY }), ['idle: Finished'], 'an old question no longer asks');
+  const closed = { open: new Set() }; assert.deepEqual(run({ running: false }, { ...read, ...closed }), [], 'closed, and nothing left to check'); assert.deepEqual(run({ running: false }, closed), ['finished: Finished'], 'closed before you looked'); assert.deepEqual(run({ running: true }, closed), ['working: Working']);
 });
 test('Codex: one that finished over a day ago is idle, read or not', () => {
-  const threads = [{ id: id(1), title: 'New', at: NOW - DAY + 1 }, { id: id(2), title: 'Old', at: NOW - DAY }, { id: id(3), title: 'Old and unread', at: NOW - 3 * DAY }], out = codexSessions({ threads, unread: new Set([id(3)]), tail: () => ({ running: false }), now: NOW });
+  const threads = [{ id: id(1), title: 'New', at: NOW - DAY + 1 }, { id: id(2), title: 'Old', at: NOW - DAY }, { id: id(3), title: 'Old and unread', at: NOW - 3 * DAY }], out = codexSessions({ threads, unread: new Set([id(3)]), open: new Set(threads.map(t => t.id)), tail: () => ({ running: false }), now: NOW });
   assert.deepEqual(brief(out), ['idle: Reviewed', 'idle: Reviewed', 'idle: Finished']); assert.equal(out[2].at, NOW - 3 * DAY);
 });
 
 const row = (id, app, status, title, at, o) => ({ id, app, status, title, at, ...o });
 test('a session keeps the time it finished, however it was opened or touched since', () => {
   const [c] = claude([record(1, { lastTurnEdgeAt: NOW - 90 * MIN, lastActivityAt: NOW - MIN, lastFocusedAt: NOW })]); assert.deepEqual([c.reason, c.at], ['Reviewed', NOW - 90 * MIN]);
-  const [x] = codexSessions({ threads: [{ id: id(1), title: 'T', at: NOW }], unread: new Set(), tail: () => ({ running: false, asked: false, ended: NOW - 3 * DAY, touched: NOW - MIN }), now: NOW }); assert.deepEqual([x.status, x.at], ['idle', NOW - 3 * DAY]);
+  const [x] = codexSessions({ threads: [{ id: id(1), title: 'T', at: NOW }], unread: new Set(), open: new Set([id(1)]), tail: () => ({ running: false, asked: false, ended: NOW - 3 * DAY, touched: NOW - MIN }), now: NOW }); assert.deepEqual([x.status, x.at], ['idle', NOW - 3 * DAY]);
 });
 test('needs you: what has to be checked first, by priority, then everything else by when it finished', () => {
   const rows = [['reviewed long ago', 'idle', 10], ['still waiting', 'waiting', 90, true], ['reviewed just now', 'idle', 80], ['finished first', 'finished', 20], ['working', 'working', 95], ['asks you', 'waiting', 5], ['finished last', 'finished', 70]].map(([id, status, at, reviewed = false]) => ({ ...row(id, 'Claude', status, id, at), reviewed }));
@@ -104,16 +105,17 @@ function disk(t) {
   const x = { home, desk: path.join(home, 'claude/a/b'), codex: path.join(home, '.codex'), logs: [], live: [], asked: 0, time: NOW }; fs.mkdirSync(x.desk, { recursive: true }); fs.mkdirSync(x.codex);
   x.save = r => { const file = path.join(x.desk, r.sessionId + '.json'); fs.writeFileSync(file + '.tmp', JSON.stringify(r)); fs.renameSync(file + '.tmp', file); }; // replaced, as Claude does
   x.touch = f => { const file = path.join(home, '.claude', f); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, '{}'); fs.utimesSync(file, ++x.touches, x.touches); }; x.touches = 1e9; // a new time on every change
+  x.open = (...ns) => { const d = path.join(x.codex, 'thread-writer-locks'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d); for (const n of ns) fs.writeFileSync(path.join(d, id(n) + '.lock'), ''); }; // the threads Codex has open
   class Database extends DatabaseSync { constructor(...a) { if (x.locked) throw new Error('database is locked'); super(...a); x.opened++; } } x.opened = 0;
   x.reader = createSessionReader({ claudeFolders: () => [path.join(home, 'claude')], claudeApp: 'claude', claudeHome: path.join(home, '.claude'), codex: x.codex, DatabaseSync: Database, now: () => x.time, claude: async () => { x.asked++; if (x.live instanceof Error) throw x.live; return typeof x.live === 'function' ? x.live() : x.live; }, log: m => x.logs.push(m) });
   return x;
 }
 test('the reader combines both apps from files on disk', async t => {
-  const { desk, codex, logs, reader, save } = disk(t); save(record(1)); fs.writeFileSync(path.join(desk, 'local_half.json'), '{"sessionId":');
+  const x = disk(t), { desk, codex, logs, reader, save } = x; save(record(1)); x.live = running([record(1)]); x.open(5, 8, 11); fs.writeFileSync(path.join(desk, 'local_half.json'), '{"sessionId":');
   const roll = path.join(codex, 'r.jsonl'); fs.writeFileSync(roll, 'x'.repeat(700 * 1024) + '\n' + event('task_started') + '\n' + event('task_complete') + '\n'); fs.utimesSync(roll, (NOW - 2 * MIN) / 1000, (NOW - 2 * MIN) / 1000);
   let db = new DatabaseSync(path.join(codex, 'state_5.sqlite')); db.exec('create table threads (id, name, title, preview, rollout_path, updated_at, archived, thread_source, source, recency_at)');
   const at = Math.floor(NOW / 1000) - 120, put = db.prepare('insert into threads values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'), add = (n, title, { when = at, archived = 0, from = null, used = when, file = roll } = {}) => put.run(id(n), '', title, '', file, when, archived, from, 'vscode', used);
-  add(5, 'Codex task'); add(6, 'Helper', { from: 'subagent' }); add(7, 'Old', { archived: 1 }); const old = path.join(codex, 'old.jsonl'); fs.writeFileSync(old, event('task_complete', (at - 6 * 86400) * 1000) + '\n'); add(8, 'Last week', { when: at - 3600, file: old }); // opened again an hour ago add(9, 'Longer ago', { when: at - 7 * 86400 });
+  add(5, 'Codex task'); add(6, 'Helper', { from: 'subagent' }); add(7, 'Old', { archived: 1 }); const old = path.join(codex, 'old.jsonl'); fs.writeFileSync(old, event('task_complete', (at - 6 * 86400) * 1000) + '\n'); add(8, 'Last week', { when: at - 5 * 86400, file: old }); add(9, 'Not open', { when: at - 60 });
   add(10, 'Copied from Claude', { used: at - 9000 }); add(11, 'Copied, then used in Codex', { when: at - 60 }); db.close();
   fs.writeFileSync(path.join(codex, 'external_agent_session_imports.json'), JSON.stringify({ records: [10, 11].map(n => ({ imported_thread_id: id(n), imported_at: at - 100 })) }));
   db = new DatabaseSync(path.join(codex, '.codex-global-state.sqlite')); db.exec('create table settings (scope, key, value)'); db.prepare('insert into settings values (?, ?, ?)').run('s', 'electron-thread-read-state-v1', JSON.stringify({ unreadByIdentity: { a: { b: [id(5), id(6), id(7)] } } })); db.close();
@@ -124,19 +126,19 @@ test('the reader combines both apps from files on disk', async t => {
 });
 test('Codex databases are opened only when they have changed, and a busy one keeps its last answer', async t => {
   const x = disk(t), state = new DatabaseSync(path.join(x.codex, 'state_5.sqlite')), global = new DatabaseSync(path.join(x.codex, '.codex-global-state.sqlite')); t.after(() => { state.close(); global.close(); });
-  for (const db of [state, global]) db.exec('pragma journal_mode = wal'); state.exec('create table threads (id, name, title, preview, rollout_path, updated_at, archived, thread_source, source, recency_at)'); global.exec('create table settings (scope, key, value)');
+  x.open(1, 2); for (const db of [state, global]) db.exec('pragma journal_mode = wal'); state.exec('create table threads (id, name, title, preview, rollout_path, updated_at, archived, thread_source, source, recency_at)'); global.exec('create table settings (scope, key, value)');
   const add = n => state.prepare("insert into threads values (?, '', ?, '', '', ?, 0, null, 'vscode', 1)").run(id(n), 'Thread ' + n, NOW / 1000 - 6 * 86400 - n), titles = async () => (await x.reader.read()).map(s => s.title).join();
   add(1); assert.equal(await titles(), 'Thread 1'); assert.equal(x.opened, 2); await titles(); assert.equal(x.opened, 2, 'nothing changed');
   x.locked = true; add(2); assert.equal(await titles(), 'Thread 1'); assert.deepEqual(x.logs, ['Codex threads: database is locked']); x.locked = false; assert.equal(await titles(), 'Thread 1,Thread 2'); assert.equal(x.opened, 3, 'only the one that changed');
-  x.time += DAY; assert.equal(await titles(), '', 'a week has passed for these, although the database is the same'); assert.equal(x.opened, 3);
+  x.open(2); assert.equal(await titles(), 'Thread 2', 'closed in Codex, although the database is the same'); assert.equal(x.opened, 4);
 });
 test('when asking Claude fails, the last answer stands and it is asked again half a minute later', async t => {
   const x = disk(t); x.save(record(1)); x.live = [{ sessionId: id(1), status: 'waiting' }]; x.touch('sessions/1.json'); const status = async () => (await x.reader.read())[0].status; assert.equal(await status(), 'waiting');
   x.live = new Error('timed out'); x.touch('sessions/1.json'); assert.equal(await status(), 'waiting'); assert.equal(x.asked, 2); x.live = []; x.time += 29e3; assert.equal(await status(), 'waiting'); assert.equal(x.asked, 2, 'not over and over'); x.time += 1e3; assert.notEqual(await status(), 'waiting'); assert.equal(x.asked, 3);
 });
 test('the list holds 100: everything that is not idle, then the newest idle ones', async t => {
-  const { reader, save } = disk(t), idle = n => record(n, { lastFocusedAt: NOW, lastActivityAt: NOW - n * MIN }), old = [81, 82].map(n => record(n, { lastTurnEdgeAt: NOW - 20 * 60 * MIN, lastFocusedAt: 0, lastActivityAt: NOW - 20 * 60 * MIN }));
-  for (let n = 101; n <= 210; n++) save(idle(n)); old.forEach(save); const list = await reader.read(); assert.equal(list.length, 100); assert.deepEqual(list.filter(s => s.status === 'finished').map(s => s.title), ['Task 81', 'Task 82']);
+  const x = disk(t), { reader, save } = x, idle = n => record(n, { lastFocusedAt: NOW, lastActivityAt: NOW - n * MIN }), old = [81, 82].map(n => record(n, { lastTurnEdgeAt: NOW - 20 * 60 * MIN, lastFocusedAt: 0, lastActivityAt: NOW - 20 * 60 * MIN }));
+  for (let n = 101; n <= 210; n++) { save(idle(n)); x.live.push({ sessionId: id(n), status: 'idle' }); } old.forEach(save); const list = await reader.read(); assert.equal(list.length, 100); assert.deepEqual(list.filter(s => s.status === 'finished').map(s => s.title), ['Task 81', 'Task 82']);
   assert.deepEqual(list.filter(s => s.status === 'idle').map(s => s.title), Array.from({ length: 98 }, (_, i) => 'Task ' + (i + 101)));
 });
 test('a session that is new, renamed, or archived shows that at the next read', async t => {

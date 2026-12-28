@@ -14,10 +14,11 @@ p { color: var(--quiet); }
 
 /* top row, one label under each of the five top buttons */
 nav { display: grid; grid-template-columns: repeat(5, 150px); grid-gap: 10px; height: 62px; padding: 0 5px; }
-nav button { background: none; border-radius: 0 0 14px 14px; color: var(--quiet); } nav button.on { background: var(--accent); color: var(--on-accent); }
+nav button { padding: 0; background: none; border-radius: 0 0 14px 14px; color: var(--quiet); } nav button.on { background: var(--accent); color: var(--on-accent); }
+nav svg { display: block; width: 38px; height: 38px; margin: auto; fill: currentColor; } nav span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* the words are for screen readers */
+#corner .mic, #corner .mute, .live .gear, .muted .gear, .wait .gear { display: none; } #corner.live .mic, #corner.wait .mic, #corner.muted .mute { display: block; } /* in a call it is the mic */
 #corner.muted { color: var(--muted-text); } #corner.live { color: var(--text); }
 /* The dot: flashing amber when a session needs you, solid blue when one finished. Under one flash a second, in steps, because the device redraws every frame of a fade. */
-#dot.urgent + span, #dot.done + span { padding-left: 24px; }
 #dot { display: none; position: absolute; left: 4px; top: 6px; min-width: 28px; height: 28px; padding: 0 3px; border-radius: 14px; font-size: 20px; line-height: 28px; font-style: normal; text-align: center; box-shadow: 0 0 0 3px var(--ground); }
 #dot.done { display: block; background: var(--done); color: var(--on-done); } #dot.urgent { display: block; background: var(--need); color: var(--on-need); box-shadow: inset 0 0 0 2px var(--need-edge), 0 0 0 3px var(--ground); animation: flash 1.2s steps(1) infinite; }
 @keyframes flash { 60% { opacity: .15; } }
@@ -40,13 +41,13 @@ section { display: none; height: 100%; position: relative; } section.on { displa
 #rows i { position: absolute; left: 18px; top: 28px; width: 18px; height: 18px; border-radius: 9px; box-shadow: inset 0 0 0 3px var(--quiet); }
 #rows .waiting i { background: var(--need); box-shadow: inset 0 0 0 2px var(--need-edge); } #rows .finished i { background: var(--done); box-shadow: none; } #rows .working i { background: var(--busy); box-shadow: none; }
 #rows .seen i { left: 20px; top: 30px; width: 14px; height: 14px; }
-#clear { display: none; padding-top: 72px; } #clear p { margin-top: 8px; line-height: 1.35; }
+#clear { display: none; padding-top: 72px; }
 
 /* calls */
 #mic { width: 100%; height: 138px; margin: 8px 0 10px; font-size: 54px; background: var(--strong); color: var(--on-strong); }
 #mic.muted, #leave.sure, #speaker.muted { background: var(--muted); color: var(--on-muted); } #mic.wait { background: var(--panel); color: var(--text); }
 #incall .row button { height: 114px; } #cam.off, #hand.up, #like.set, #camera .set { background: var(--soft); }
-#nocall { display: flex; flex-direction: column; height: 270px; } #callhelp { padding: 4px 0 14px; line-height: 1.35; } #nocall .row { flex: 1; }
+#nocall { display: flex; flex-direction: column; height: 270px; padding-top: 10px; } #callhelp { padding-bottom: 12px; line-height: 1.35; } #nocall .row { flex: 1; }
 #devices { position: absolute; left: 0; right: 0; bottom: 0; } #devices button { height: 74px; padding: 0 16px; text-align: left; min-width: 0; }
 #devices small { display: block; font-size: 20px; color: var(--quiet); } #devices b { display: block; font-size: 22px; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -72,7 +73,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 44px;
 #modes { margin: 10px 0; }
 #schemes { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; }
 #schemes button { height: 123px; padding: 0 18px 34px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 3px var(--panel); }
-#schemes b { display: block; font-weight: normal; font-size: 28px; line-height: 34px; } #schemes small { display: block; font-size: 20px; line-height: 26px; color: var(--quiet); }
+#schemes b { display: block; font-weight: normal; font-size: 28px; line-height: 34px; }
 #schemes div { display: flex; position: absolute; left: 18px; right: 18px; bottom: 14px; height: 20px; } #schemes i { flex: 1; margin-right: 6px; border-radius: 5px; } #schemes i:last-child { margin-right: 0; }
 #schemes i:nth-child(1) { background: var(--accent); } #schemes i:nth-child(2) { background: var(--strong); } #schemes i:nth-child(3) { background: var(--soft); } #schemes i:nth-child(4) { background: var(--claude); } #schemes i:nth-child(5) { background: var(--codex); }
 #schemes .on { box-shadow: inset 0 0 0 5px var(--accent); }
@@ -81,7 +82,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 44px;
 #dial { position: absolute; right: 0; top: 56px; width: 290px; height: 424px; pointer-events: none; }
 #ticks rect { fill: var(--panel); } #ticks .lit { fill: var(--accent); } #dial.idle .lit { fill: var(--quiet); opacity: .55; } #dial.alert .lit { fill: var(--need); stroke: var(--need-edge); stroke-width: 2; }
 #reading { position: absolute; left: 112px; right: 6px; top: 116px; text-align: center; }
-#reading b { display: block; font-size: 84px; line-height: 84px; font-weight: normal; } #reading span { display: block; } #reading small { display: block; font-size: 21px; color: var(--quiet); margin-top: 6px; }
+#reading b { display: block; font-size: 84px; line-height: 84px; font-weight: normal; } #reading span { display: block; }
 #back { display: none; position: absolute; right: 12px; bottom: 52px; width: 84px; height: 72px; padding: 0; } #back.on { display: block; } #back svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* messages, in the last slot */
@@ -90,10 +91,10 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 44px;
 #alert { box-shadow: inset 0 0 0 2px var(--need-edge), inset 0 0 0 6px var(--need); } .meeting #alert { display: none; }
 #alert b, #meeting b { display: block; font-weight: normal; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #alert small, #meeting small, #meeting span { display: block; font-size: 21px; line-height: 27px; }
 /* A meeting. Its two colors trade places once a second while it is starting, so it can be read at every moment. */
-#meeting { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 4px var(--accent); } #meeting span { float: left; } #meeting small { text-align: right; }
+#meeting { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 4px var(--accent); } #meeting b { padding-right: 40px; } #meeting svg { position: absolute; right: 20px; top: 23px; width: 28px; height: 28px; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
 #meeting.now { animation: swap 1s steps(1) infinite; }
 @keyframes swap { 50% { background: var(--on-accent); color: var(--accent); } }
-#meeting.big { left: 10px; bottom: 10px; width: 780px; height: 398px; padding: 0 32px; text-align: center; box-shadow: inset 0 0 0 8px var(--accent); } #meeting.big b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 60px; line-height: 72px; white-space: normal; } #meeting.big span { float: none; margin: 8px 0 26px; font-size: 40px; line-height: 50px; } #meeting.big small { text-align: center; font-size: 26px; } .big ~ #dial { display: none; }
+#meeting.big { left: 10px; bottom: 10px; width: 780px; height: 398px; padding: 0 32px; text-align: center; box-shadow: inset 0 0 0 8px var(--accent); } #meeting.big b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 60px; line-height: 72px; white-space: normal; } #meeting.big b { padding: 0; } #meeting.big span { margin-top: 8px; font-size: 40px; line-height: 50px; } #meeting.big svg { right: 32px; top: 32px; width: 44px; height: 44px; } .big ~ #dial { display: none; }
 
 /* the mark, until the first state arrives */
 #boot { position: absolute; left: 0; top: 0; width: 800px; height: 480px; background: var(--ground); } #boot svg { position: absolute; left: 320px; top: 160px; }

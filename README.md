@@ -44,6 +44,8 @@ With Node 24 and `adb` on your PATH, `npm run install-app:windows` should build 
 
 ## Controls
 
+The icons along the top are Sessions, Calls, Music, Desk, and Settings, each under its button. During a call, the last one is the microphone, and turns red with a line through it when you are muted.
+
 | Control | Sessions | Calls | Music | Desk | Settings |
 |---|---|---|---|---|---|
 | Top button | 1 | 2 | 3, and again for Spotify | 4, and again for the next page: light, webcam, settings | 5, or in Desk during a call |
@@ -52,7 +54,7 @@ With Node 24 and `adb` on your PATH, `npm run install-app:windows` should build 
 
 - The button by the knob goes back one screen at a time, and so does the arrow on the screen. In a list, it closes the list first.
 - Joining a Zoom or Teams call opens Calls, once per call. Press the button by the knob to go back to where you were.
-- During a call, the fifth button mutes the microphone from any screen. The label under it always says what it does.
+- During a call, the fifth button mutes the microphone from any screen. The icon under it always shows what it does.
 - Call buttons ignore presses for a second after a call starts, so a press meant for something else cannot unmute you.
 - After two minutes without use, it returns to Sessions, unless you are in a call.
 - A tap counts even if your finger rests, rolls a little, or lands just beside a button. Sliding off a button cancels it, and so does resting on it for more than two seconds.
@@ -60,16 +62,16 @@ With Node 24 and `adb` on your PATH, `npm run install-app:windows` should build 
 
 ## Sessions
 
-Every active Claude and Codex session is in the list: any that is not archived and was used in the last seven days, up to 100. The dot on the left of each one says where it stands, in the same colors as the Claude app.
+The list holds the Claude and Codex sessions that are active on this Mac, plus any that finished and you have not looked at yet. Claude's own list, `claude agents`, says which of its sessions are active. A Codex thread counts while Codex has it open. The dot on the left of each one says where it stands, in the same colors as the Claude app.
 
 | Dot | Shown as | Claude | Codex |
 |---|---|---|---|
 | Amber | Needs you. Smaller once you have looked at it. | Waiting for permission, or asked a question | Asked a question |
 | Blue | Finished | Ended in the last day, after you last looked at it | Marked unread by the app in the last day |
 | Gray | Working | A turn is running | A turn is running |
-| Empty ring | Reviewed, or older | You have looked at it since it ended | You have read it |
+| Empty ring | Open, with nothing to check | You have looked at it since it ended | You have read it |
 
-- **Needs you** puts sessions in this order: needs you, finished, needs you but you have already looked, working, then the rest. Within each, the one that finished last is first. Looking at a session, on the Mac or by opening it from here, moves it down. It never removes it.
+- **Needs you** puts sessions in this order: needs you, finished, needs you but you have already looked, working, then the rest. Within each, the one that finished last is first. Looking at a session, on the Mac or by opening it from here, moves it down. It leaves the list only when it is no longer active.
 - **Recent**, **App**, and **Name** show the same sessions in another order. The choice is remembered.
 - The bubble color is the app: a purple tint for Claude, and a blue one for Codex.
 - Scroll with a finger or the knob. When something needs you, it is already selected, so one press opens it.
@@ -81,13 +83,13 @@ A dot in the top left corner, on the Sessions button, shows on every screen:
 | Amber and flashing, with a count | A session needs you | An alert that opens it when tapped |
 | Blue and solid, with a count | A session finished | Nothing else |
 
-- To clear the dot, tap that corner, press the first button, or look at the session on the Mac. The sessions stay in the list.
+- To clear the dot, tap that corner, press the first button, or look at the session on the Mac. Active sessions stay in the list.
 - The dot comes back only when a session asks again or finishes. Sessions that finished before the controller started do not count.
 - A scheduled task that ran several times is one row.
 - Codex can import your Claude sessions. Those copies stay hidden until you use one in Codex, so nothing is listed twice.
 - Everything is read-only. Claude's status comes from `claude agents --json`, and titles come from the desktop app's own records. Codex comes from its local database and session files. Those files are not a public format, so an app update could change them.
 - Codex does not save approval requests anywhere this can read, so a Codex session waiting for approval shows as working, and as idle after 30 minutes without activity.
-- ChatGPT chats that run in the cloud are not included.
+- Sessions that run only in the cloud, in Claude or ChatGPT, are not included, because the local records this reads do not show them.
 
 ## Meeting alerts
 
@@ -175,4 +177,4 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 | `brand/` | The logo, and the app and menu bar icons made from it |
 | `device/` | Standby page and its installer |
 
-The Litra commands come from [litra-rs](https://docs.rs/crate/litra/3.3.0/source/src/lib.rs).
+The icons are from [Font Awesome Free](https://fontawesome.com/license/free), under CC BY 4.0. The Litra commands come from [litra-rs](https://docs.rs/crate/litra/3.3.0/source/src/lib.rs).

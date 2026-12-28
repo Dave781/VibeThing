@@ -10,7 +10,7 @@ test('with no call it says so, and offers both apps', async () => {
 });
 test('with no call, the help line says the first thing that needs fixing', async () => {
   const help = (want, state) => { Object.assign(x.controller.state, state); x.controller.push(); return x.b.sees('#callhelp', want); };
-  await help('Join a Zoom or Teams call on the computer and its controls appear here.', {}); await help('Add your work calendar in System Settings, Internet Accounts, to get meeting alerts.', { calendar: 'missing' }); await help('Turn on Calendars for DeskThing in System Settings, Privacy & Security, to get meeting alerts.', { calendar: 'denied' });
+  await help('', {}); assert.equal(await x.b.run("document.getElementById('callhelp').offsetHeight"), 0, 'nothing to fix, so it takes no room'); await help('Add your work calendar in System Settings, Internet Accounts, to get meeting alerts.', { calendar: 'missing' }); await help('Turn on Calendars for DeskThing in System Settings, Privacy & Security, to get meeting alerts.', { calendar: 'denied' });
   await x.set({ trusted: false }); await help('Turn on System & App Protection Override for DeskThing in System Settings, Privacy & Security, to use the call buttons.', {});
 });
 test('muting shows as pending, then muted, from the knob and from the mute button', async () => {

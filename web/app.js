@@ -28,10 +28,10 @@
     const t = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), shape = { x: 492.5, y: 208.5, width: 33, height: 7, rx: 3.5, transform: `rotate(${118 + (124 * i) / 32} 300 212)` };
     Object.keys(shape).forEach(k => t.setAttribute(k, shape[k])); return $('ticks').appendChild(t);
   });
-  function dial(part, value, what, press, look = '') {
+  function dial(part, value, what, look = '') {
     const lit = part ? Math.max(1, Math.round(part * ticks.length)) : 0;
     ticks.forEach((t, i) => t.setAttribute('class', i < lit ? 'lit' : ''));
-    text('value', String(value)); text('what', what); text('press', press); cls('dial', look);
+    text('value', String(value)); text('what', what); cls('dial', look);
   }
 
   // ---------- moving between screens. The trail remembers where you came from, for the back button.
@@ -121,7 +121,7 @@
   function drawPicker() {
     const list = pick.list(), n = list.length; pick.at = limit(pick.at, n); text('pickname', n ? pick.title : pick.loading ? 'Loading' : pick.none);
     if (!scrolling()) { fill($('choices'), list, (d, i) => row([el('b', d.name), ...(d.current ? [el('small', 'In use')] : [])], '', () => choose(i)), pick.at, pick.shown !== pick.at); pick.shown = pick.at; }
-    dial(n && (pick.at + 1) / n, n ? pick.at + 1 : '--', 'of ' + n, n ? 'Press to select' : '');
+    dial(n && (pick.at + 1) / n, n ? pick.at + 1 : '--', 'of ' + n);
   }
 
   // ---------- sessions: the list, and an alert on other screens when a new one needs you
@@ -137,7 +137,8 @@
     select(using ? (here >= 0 ? here : sel.at) : first >= 0 ? first : l.findIndex(done)); // follow your pick while you use it, else sit on whatever needs you, so a press opens it
     light('sort', s.settings.sort); $('clear').style.display = l.length ? 'none' : 'block'; show('rows', l.length); show('sorts', l.length); if (scrolling()) return;
     fill($('rows'), l, x => {
-      const why = `${x.reason}, ${x.ago}${x.earlier ? `, and ${x.earlier} earlier` : ''}`, b = row([el('b', x.title), el('small', why), el('i')], `${x.app.toLowerCase()} ${x.status}${x.reviewed ? ' seen' : ''}`, () => openSession(x.id));
+      // The mark already says finished, working, or reviewed, so only a question is spelled out.
+      const why = `${x.reason}, ${x.ago}`, brief = x.status === 'waiting' ? why : x.status === 'working' ? 'Working' : x.ago, b = row([el('b', x.title), el('small', brief), el('i')], `${x.app.toLowerCase()} ${x.status}${x.reviewed ? ' seen' : ''}`, () => openSession(x.id));
       b.setAttribute('aria-label', `${x.app}, ${x.title}, ${why}`); return b;
     }, sel.at, !using || sel.shown !== sel.id);
     sel.shown = sel.id;
@@ -147,7 +148,7 @@
     const urgent = s.sessions.filter(x => x.status === 'waiting' && x.fresh), news = known && urgent.find(x => !known.includes(x.id)); known = urgent.map(x => x.id);
     if (alertId && !known.includes(alertId)) hideAlert();
     if (!news || at === 'sessions') return;
-    alertId = news.id; text('alerttitle', news.title); text('alertwhy', news.reason + '. Tap to open.'); cls('alert', 'on ' + news.app.toLowerCase());
+    alertId = news.id; text('alerttitle', news.title); text('alertwhy', news.reason); cls('alert', 'on ' + news.app.toLowerCase());
     clearTimeout(alertTimer); alertTimer = setTimeout(hideAlert, 12000);
   }
 
@@ -159,7 +160,7 @@
   function drawMeeting() {
     const m = s.meeting, now = m ? [m.id, m.starting, covered()].join() : ''; if (now !== card) { card = now; cardAt = Date.now(); }
     mark(document.body, m ? 'meeting' : ''); cls('meeting', m ? `on${m.starting ? ' now' : ''}${covered() ? ' big' : ''}` : ''); if (!m) return;
-    text('meetingtitle', m.title); text('meetingwhen', m.when); text('meetinghow', covered() ? 'Tap or press the knob to clear' : 'Tap to clear');
+    text('meetingtitle', m.title); text('meetingwhen', m.when);
   }
 
   // ---------- drawing
@@ -172,19 +173,19 @@
     all('section').forEach(e => mark(e, e.id === (pick ? 'picker' : at) ? 'on' : ''));
     light('tab', direct ? '' : DESK.includes(at) ? 'desk' : at); cls('back', pick || trail.length || at !== 'sessions' ? 'on' : '');
     const urgent = count(x => x.fresh && x.status === 'waiting'), ended = count(x => x.fresh && done(x)); text('dot', String(urgent || ended || '')); cls('dot', urgent ? 'urgent' : ended ? 'done' : '');
-    const c = call(), wait = micWait(); text('corner', !c ? 'Settings' : wait || (c.muted ? 'Mic muted' : 'Mic live')); cls('corner', !c ? (direct ? 'on' : '') : wait ? '' : c.muted ? 'muted' : 'live');
+    const c = call(), wait = micWait(); text('cornerword', !c ? 'Settings' : wait || (c.muted ? 'Mic muted' : 'Mic live')); cls('corner', !c ? (direct ? 'on' : '') : wait ? 'wait' : c.muted ? 'muted' : 'live');
   }
   const micWait = () => call() && s.pending.mic && (call().muted ? 'Unmuting' : 'Muting');
   const HELP = { // the first thing that needs fixing
     trust: 'Turn on System & App Protection Override for DeskThing in System Settings, Privacy & Security, to use the call buttons.',
     denied: 'Turn on Calendars for DeskThing in System Settings, Privacy & Security, to get meeting alerts.',
     missing: 'Add your work calendar in System Settings, Internet Accounts, to get meeting alerts.',
-    ok: 'Join a Zoom or Teams call on the computer and its controls appear here.',
+    ok: '',
   };
   function drawCalls() {
     const c = call(), wait = s.pending, zoom = s.zoom.inCall, micwait = micWait();
     text('callname', !c ? 'No call right now' : callApp === 'zoom' ? 'Zoom call' : 'Teams call'); show('incall', c); show('nocall', !c);
-    text('callhelp', HELP[s.trusted ? s.calendar : 'trust']);
+    text('callhelp', HELP[s.trusted ? s.calendar : 'trust']); show('callhelp', $('callhelp').textContent);
     if (c) {
       text('mic', micwait || (c.muted ? 'Muted' : 'Mic is live')); cls('mic', micwait ? 'wait' : c.muted ? 'muted' : '');
       text('cam', c.camera === undefined ? 'Camera' : wait.cam ? (c.camera ? 'Stopping' : 'Starting') : c.camera ? 'Stop camera' : 'Start camera'); cls('cam', c.camera === false ? 'off' : '');
@@ -196,7 +197,7 @@
   function drawMusic() {
     const spotify = onSpotify(), sp = s.spotify, off = spotify && !sp.connected, t = (spotify ? sp.track : s.media) || {}, url = (path, v) => `url("/${path}?v=${encodeURIComponent(v)}&k=${encodeURIComponent(key)}")`;
     light('source', source); show('art', t.title); text('title', off ? 'Spotify is not connected' : t.title || 'Nothing playing');
-    text('artist', off ? 'Connect it to pick playlists and speakers.' : t.title ? t.artist || '' : spotify ? 'Pick a playlist to start.' : 'Start some music.');
+    text('artist', (!off && t.title && t.artist) || '');
     text('source', spotify ? sp.problem || (t.title ? 'Spotify' + (sp.device ? ' on ' + sp.device.name : '') : '') : (t.title && t.app) || '');
     $('art').style.backgroundImage = !t.art ? '' : spotify ? url('cover', t.uri) : url('art', t.art);
     text('play', playing() ? 'Pause' : 'Play'); show('transport', !off); show('more', !off); show('connect', off);
@@ -223,13 +224,13 @@
     const l = s.litra, z = s.camera.zoom, theme = THEMES.indexOf(page.theme) + 1, c = call();
     if (at === 'sessions') { // the same order as the list
       const need = count(asks), ended = count(done), later = count(x => x.status === 'waiting');
-      return dial(need || ended || later ? 1 : 0, need || ended || later, need ? (need === 1 ? 'needs you' : 'need you') : ended ? 'finished' : later ? 'still waiting' : 'All clear', s.sessions.length ? 'Press to open' : '', need ? 'alert' : 'idle');
+      return dial(need || ended || later ? 1 : 0, need || ended || later, need ? (need === 1 ? 'needs you' : 'need you') : ended ? 'finished' : later ? 'still waiting' : 'All clear', need ? 'alert' : 'idle');
     }
-    if (at === 'settings') return dial(theme / THEMES.length, theme, 'of ' + THEMES.length, 'Press when done');
-    if (at === 'light') { const b = (l.brightness - 20) / 230; return dial(l.connected && b, l.connected ? Math.round(b * 100) : '--', 'Brightness', l.on ? 'Press for off' : 'Press for on', l.on ? '' : 'idle'); }
-    if (at === 'camera') return dial(has(z) && (z.value - z.min) / (z.max - z.min), has(z) ? (z.value / 100).toFixed(1) + 'x' : '--', 'Zoom', 'Press for 1.0x');
+    if (at === 'settings') return dial(theme / THEMES.length, theme, 'of ' + THEMES.length);
+    if (at === 'light') { const b = (l.brightness - 20) / 230; return dial(l.connected && b, l.connected ? Math.round(b * 100) : '--', 'Brightness', l.on ? '' : 'idle'); }
+    if (at === 'camera') return dial(has(z) && (z.value - z.min) / (z.max - z.min), has(z) ? (z.value / 100).toFixed(1) + 'x' : '--', 'Zoom');
     const far = away(), v = far ? s.spotify.device.volume : s.output.volume, hush = !far && s.output.muted, known = typeof v === 'number';
-    dial(known && v / 100, known ? v : '--', hush ? 'Sound muted' : far ? 'Spotify volume' : 'Volume', at === 'calls' ? (!c ? '' : c.muted ? 'Press to unmute' : 'Press to mute mic') : onSpotify() && !s.spotify.connected ? 'Press to connect' : playing() ? 'Press to pause' : 'Press to play', hush ? 'idle' : '');
+    dial(known && v / 100, known ? v : '--', hush ? 'Sound muted' : far ? 'Spotify volume' : 'Volume', hush ? 'idle' : '');
   }
   const DRAW = { sessions: drawSessions, calls: drawCalls, music: drawMusic, light: drawLight, camera: drawCamera, settings: drawSettings };
   function draw() { if (!s) return; drawFrame(); drawMeeting(); if (pick) drawPicker(); else { DRAW[at](); drawDial(); } } // only the screen you are on

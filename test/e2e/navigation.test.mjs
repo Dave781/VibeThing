@@ -31,7 +31,7 @@ test('the knob tries each color scheme at once, a press finishes, and it is reme
 test('tapping a scheme uses it, and each card is painted in its own colors', async () => {
   await x.b.key('m'); await x.b.tap('#schemes [data-theme=night]'); await until(theme, 'night'); await until(async () => x.saved.dark, 'night'); assert.equal(await x.b.run("getComputedStyle(document.body).backgroundColor"), 'rgb(0, 0, 0)');
   const grounds = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => getComputedStyle(e).backgroundColor)"); assert.equal(new Set(grounds).size, 4);
-  const gap = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => e.querySelector('div').getBoundingClientRect().top - e.querySelector('small').getBoundingClientRect().bottom)"); assert.ok(gap.every(g => g >= 8), 'words and swatches have room: ' + gap);
+  const gap = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => e.querySelector('div').getBoundingClientRect().top - e.querySelector('b').getBoundingClientRect().bottom)"); assert.ok(gap.every(g => g >= 8), 'words and swatches have room: ' + gap);
 });
 test('the right scheme is there from the first paint', async () => { await x.controller.run({ do: 'setting', name: 'theme', value: 'night' }); const html = await (await fetch(x.web.page().split('#')[0])).text(); assert.match(html, /<html lang="en" data-theme="night">/); });
 test('auto follows the Mac without being touched, and light and dark do not', async () => {

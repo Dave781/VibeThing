@@ -11,7 +11,7 @@ const session = (n, status, o = {}) => ({ id: 's' + n, app: n % 2 ? 'Claude' : '
 
 test('one that is coming up shows on every screen until you tap it, and never changes the screen', async () => {
   for (const k of ['1', '2', '3', '4', 'm']) {
-    await x.b.key(k); const at = await shown(); x.meet(SOON); await until(card, 'on'); assert.equal(await shown(), at); await x.b.sees('#meetingtitle', 'Design review'); await x.b.sees('#meetingwhen', '10:45 AM, in 9 min'); await x.b.sees('#meetinghow', 'Tap to clear');
+    await x.b.key(k); const at = await shown(); x.meet(SOON); await until(card, 'on'); assert.equal(await shown(), at); await x.b.sees('#meetingtitle', 'Design review'); await x.b.sees('#meetingwhen', '10:45 AM, in 9 min');
     x.meet({ ...SOON, when: '10:45 AM, in 8 min' }); await x.b.sees('#meetingwhen', '10:45 AM, in 8 min'); await x.settled(); await x.b.tap('#meeting'); await until(card, ''); assert.equal(await shown(), at);
   }
   assert.deepEqual(cleared(), Array(5).fill('m1'));
@@ -39,7 +39,7 @@ async function flashes() {
   assert.equal(looks.size, 2, 'two steps and nothing in between'); assert.ok(changes >= 2 && changes <= 8, `${changes} changes in two seconds`); assert.ok(all.every(f => contrast(f) >= 4.5), 'readable at every moment');
 }
 test('one that is starting covers everything under the top row, and flashes slowly enough to read, in every scheme', async () => {
-  x.meet(NOW); await until(card, 'on now big'); await x.b.sees('#meetingwhen', '10:45 AM, starting now'); await x.b.sees('#meetinghow', 'Tap or press the knob to clear');
+  x.meet(NOW); await until(card, 'on now big'); await x.b.sees('#meetingwhen', '10:45 AM, starting now');
   assert.deepEqual(await x.b.run("[[30, 80], [270, 270], [510, 460], [590, 270], [710, 90], [745, 390], [785, 460]].map(([x, y]) => document.elementFromPoint(x, y).closest('button').id)"), Array(7).fill('meeting')); assert.ok((await box('#tabs')).bottom <= (await box('#meeting')).top); assert.equal(await x.b.run("getComputedStyle(document.getElementById('dial')).display"), 'none');
   for (const name of ['harbor', 'lamplight', 'night', 'violet']) { await x.controller.run({ do: 'setting', name: 'theme', value: name }); await until(() => x.b.run('document.documentElement.dataset.theme'), name); await flashes(); }
   await x.b.key('3'); assert.equal(await shown(), 'music'); assert.equal(await card(), 'on now big'); await x.settled(); await x.b.tap('#meeting'); await until(card, ''); assert.equal(await shown(), 'music');
@@ -50,7 +50,7 @@ test('then the knob and the back button only clear it', async () => {
 });
 test('during a call it stays a small card, clear of the call buttons, and the knob and back button work as usual', async () => {
   await x.set({ zoom: ZOOM }); await x.b.sees('#mic', 'Mic is live'); await x.settled();
-  for (const m of [SOON, NOW]) { x.meet(m); await until(card, m.starting ? 'on now' : 'on'); await x.b.sees('#meetinghow', 'Tap to clear'); const { top } = await box('#meeting'); for (const q of ['#tabs', '#mic', '#cam', '#hand', '#leave']) assert.ok((await box(q)).bottom <= top, q); }
+  for (const m of [SOON, NOW]) { x.meet(m); await until(card, m.starting ? 'on now' : 'on'); const { top } = await box('#meeting'); for (const q of ['#tabs', '#mic', '#cam', '#hand', '#leave']) assert.ok((await box(q)).bottom <= top, q); }
   await flashes(); await x.b.key('Enter'); await x.b.sees('#mic', 'Muted'); await x.b.key('Escape'); assert.equal(await shown(), 'sessions'); assert.deepEqual(cleared(), []); await x.settled(); await x.b.tap('#meeting'); await until(card, ''); assert.deepEqual(cleared(), ['m1']);
 });
 test('a press already on its way when a card comes up, or changes to another meeting, clears nothing', async () => {

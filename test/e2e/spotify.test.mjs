@@ -11,7 +11,7 @@ test('Music opens on this computer every time, and the same button or a tap swit
 });
 test('this computer is controlled on its own, whatever Spotify is doing on another speaker', async () => {
   x.api.device = { ...x.api.device, id: 'd2', name: 'Kitchen', type: 'Speaker', volume_percent: 30 }; await x.spotify.poll(); await x.b.sees('#what', 'Spotify volume'); await x.b.key('3'); await x.b.sees('#what', 'Volume'); await x.b.sees('#value', '50'); await x.b.sees('#title', 'Nothing playing');
-  x.web.setMedia({ playing: true, title: 'Morning radio', artist: 'A station', app: 'Browser' }); await x.b.sees('#title', 'Morning radio'); await x.b.sees('#source', 'Browser'); await x.b.sees('#press', 'Press to pause'); await x.b.knob(1); await x.b.sees('#value', '52'); await x.b.tap('[data-media=next]'); await x.b.key('Enter');
+  x.web.setMedia({ playing: true, title: 'Morning radio', artist: 'A station', app: 'Browser' }); await x.b.sees('#title', 'Morning radio'); await x.b.sees('#source', 'Browser'); await x.b.knob(1); await x.b.sees('#value', '52'); await x.b.tap('[data-media=next]'); await x.b.key('Enter');
   await until(() => sent('media').length, 2); assert.deepEqual(sent('media'), [{ do: 'media', key: 'next' }, { do: 'media', key: 'play' }]); assert.deepEqual(sent('volume'), [{ do: 'volume', step: 2 }]); assert.equal(x.api.device.volume_percent, 30); assert.equal(x.api.item.name, 'First song');
 });
 
