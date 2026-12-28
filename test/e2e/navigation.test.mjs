@@ -25,12 +25,12 @@ test('the fifth button opens settings, and mutes instead during a call', async (
   await x.b.sees('#corner', 'Settings'); await x.b.tap('#corner'); assert.equal(await shown(), 'settings'); await x.b.key('1'); await x.set({ zoom: ZOOM }); await x.b.sees('#corner', 'Mic live'); await x.settled(); await x.b.tap('#corner'); await x.b.sees('#corner', 'Mic muted'); assert.equal(await shown(), 'calls');
 });
 test('the knob tries each color scheme at once, a press finishes, and it is remembered', async () => {
-  assert.equal(await theme(), 'violetdark'); await x.b.key('m'); await x.b.sees('#what', 'of 5'); await x.b.knob(1); await until(theme, 'harbor'); await x.b.knob(1); await until(theme, 'lamplight'); await x.b.knob(1); await until(theme, 'night'); await x.b.key('Enter'); assert.equal(await shown(), 'sessions'); await until(async () => x.saved.dark, 'night');
+  assert.equal(await theme(), 'violetdark'); await x.b.key('m'); await x.b.sees('#what', 'of 9'); for (const next of ['aquadark', 'luminousdark', 'harbor']) { await x.b.knob(1); await until(theme, next); } await x.b.knob(1); await until(theme, 'lamplight'); await x.b.knob(1); await until(theme, 'night'); await x.b.key('Enter'); assert.equal(await shown(), 'sessions'); await until(async () => x.saved.dark, 'night');
   await x.b.goto('about:blank'); await x.b.goto(x.web.page()); await until(theme, 'night'); assert.equal((await x.log('volume')).length, 0);
 });
 test('tapping a scheme uses it, and each card is painted in its own colors', async () => {
   await x.b.key('m'); await x.b.tap('#schemes [data-theme=night]'); await until(theme, 'night'); await until(async () => x.saved.dark, 'night'); assert.equal(await x.b.run("getComputedStyle(document.body).backgroundColor"), 'rgb(0, 0, 0)');
-  const grounds = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => getComputedStyle(e).backgroundColor)"); assert.equal(new Set(grounds).size, 5);
+  const grounds = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => getComputedStyle(e).backgroundColor)"); assert.equal(new Set(grounds).size, 7, 'the three light ones are all white');
   const gap = await x.b.run("[...document.querySelectorAll('#schemes button')].map(e => e.querySelector('div').getBoundingClientRect().top - e.querySelector('b').getBoundingClientRect().bottom)"); assert.ok(gap.every(g => g >= 8), 'words and swatches have room: ' + gap);
 });
 test('the right scheme is there from the first paint', async () => { await x.controller.run({ do: 'setting', name: 'theme', value: 'night' }); const html = await (await fetch(x.web.page().split('#')[0])).text(); assert.match(html, /<html lang="en" data-theme="night">/); });
@@ -47,6 +47,6 @@ test('after the connection drops, the page says again which screen is open', asy
   await x.b.key('2'); await until(shown, 'calls'); x.sent.length = 0; x.web.server.closeAllConnections(); await until(async () => { await new Promise(r => setTimeout(r, 40)); return JSON.stringify(x.sent); }, '[{"do":"screen","name":"calls"}]');
 });
 test('every scheme paints the whole page in its own colors, wherever it is in the file', async () => {
-  const css = await (await fetch(new URL('/themes.css', x.web.page()))).text(), want = Object.fromEntries([...css.matchAll(/\[data-theme=(\w+)\] \{([^}]*)\}/g)].map(([, name, body]) => [name, ['ground', 'accent'].map(c => body.match(new RegExp(`--${c}: (#\\w+)`))[1]).join()])); assert.equal(Object.keys(want).length, 5);
+  const css = await (await fetch(new URL('/themes.css', x.web.page()))).text(), want = Object.fromEntries([...css.matchAll(/\[data-theme=(\w+)\] \{([^}]*)\}/g)].map(([, name, body]) => [name, ['ground', 'accent'].map(c => body.match(new RegExp(`--${c}: (#\\w+)`))[1]).join()])); assert.equal(Object.keys(want).length, 9);
   for (const [name, colors] of Object.entries(want)) { await x.controller.run({ do: 'setting', name: 'theme', value: name }); await until(theme, name); assert.equal(await x.b.run("['ground', 'accent'].map(c => getComputedStyle(document.body).getPropertyValue('--' + c).trim()).join()"), colors, name); }
 });

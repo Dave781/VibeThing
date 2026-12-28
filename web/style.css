@@ -70,12 +70,12 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 44px;
 #warmth { height: 118px; background: linear-gradient(90deg, #ffb765, #fff0d8 55%, #cfe2ff); } #warmth::-webkit-slider-thumb { height: 118px; background: #10192a; border-color: #f5f7fa; }
 #camera .row { margin: 10px 0 12px; } #camera .row button { height: 74px; } #cambright { margin-bottom: 10px; }
 
-/* settings: each card is painted in its own scheme. The matching light and dark pair comes first. */
+/* settings: each card is painted in its own scheme. A column is a family: light, then dark. The last row is dark only. */
 #modes { margin: 10px 0; }
-#schemes { display: grid; grid-template-columns: repeat(6, 1fr); grid-gap: 10px; }
-#schemes button { grid-column: span 2; min-width: 0; height: 123px; padding: 0 18px 34px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 3px var(--panel); }
-#schemes button:nth-child(-n+2) { grid-column: span 3; } #schemes b { display: block; font-weight: normal; font-size: 26px; line-height: 34px; }
-#schemes div { display: flex; position: absolute; left: 18px; right: 18px; bottom: 14px; height: 20px; } #schemes i { flex: 1; margin-right: 6px; border-radius: 5px; } #schemes i:last-child { margin-right: 0; }
+#schemes { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 10px; }
+#schemes button { min-width: 0; height: 78px; padding: 0 14px 24px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 3px var(--panel); }
+#schemes b { display: block; font-weight: normal; font-size: 24px; line-height: 30px; }
+#schemes div { display: flex; position: absolute; left: 14px; right: 14px; bottom: 12px; height: 14px; } #schemes i { flex: 1; margin-right: 5px; border-radius: 4px; } #schemes i:last-child { margin-right: 0; }
 #schemes i:nth-child(1) { background: var(--accent); } #schemes i:nth-child(2) { background: var(--strong); } #schemes i:nth-child(3) { background: var(--soft); } #schemes i:nth-child(4) { background: var(--claude); } #schemes i:nth-child(5) { background: var(--codex); }
 #schemes .on { box-shadow: inset 0 0 0 5px var(--accent); }
 

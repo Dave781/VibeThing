@@ -5,14 +5,36 @@
 /* ground, panel: the background, and buttons on it. text, quiet: words. accent: where you are, the dial, and meetings.
    strong: the one that leads, or is chosen. soft: a button that is switched on. claude, codex: the bubble behind a session.
    muted: a muted mic or speaker, and confirming Leave. need-edge: the line around amber, which is hard to see on a light background. */
+/* Three families, each with a light and a dark half, then three dark ones on their own.
+   aqua is built on Pantone's color for 2027, Aqua Splash, #85ced1. luminous is built on the 2027 color from WGSN and Coloro, Luminous Blue, with their Pop Pink. Both of those are approximate. */
 [data-theme=violet] {
   --ground: #ffffff; --panel: #e3e2e5; --text: #161026; --quiet: #474155; --accent: #8033eb; --on-accent: #ffffff;
   --strong: #161026; --on-strong: #ffffff; --soft: #d7c1f7; --claude: #e8daf7; --codex: #e3eff8;
   --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303;
 }
+[data-theme=aqua] {
+  --ground: #ffffff; --panel: #dbe6e7; --text: #0b2427; --quiet: #36545a; --accent: #0c757b; --on-accent: #ffffff;
+  --strong: #0b2427; --on-strong: #ffffff; --soft: #85ced1; --claude: #e8daf7; --codex: #e3eff8;
+  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303;
+}
+[data-theme=luminous] {
+  --ground: #ffffff; --panel: #e0e2ec; --text: #11133a; --quiet: #42456a; --accent: #2a35d6; --on-accent: #ffffff;
+  --strong: #11133a; --on-strong: #ffffff; --soft: #f4c3da; --claude: #e8daf7; --codex: #e3eff8;
+  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303;
+}
 html, [data-theme=violetdark] {
   --ground: #121110; --panel: #2f2f2e; --text: #f5f4f7; --quiet: #bcb9ba; --accent: #c29af6; --on-accent: #251742;
   --strong: #f5f4f7; --on-strong: #161026; --soft: #4b2b7f; --claude: #35274e; --codex: #1d2a35;
+  --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
+}
+[data-theme=aquadark] {
+  --ground: #0a1517; --panel: #1d3236; --text: #eff7f7; --quiet: #a9c2c4; --accent: #85ced1; --on-accent: #062a2d;
+  --strong: #eff7f7; --on-strong: #0a1517; --soft: #15535a; --claude: #38294f; --codex: #182b36;
+  --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
+}
+[data-theme=luminousdark] {
+  --ground: #0b0d20; --panel: #242849; --text: #f2f3fb; --quiet: #b4b8d8; --accent: #98a5ff; --on-accent: #0d1040;
+  --strong: #f2f3fb; --on-strong: #0b0d20; --soft: #5a2d6b; --claude: #392d55; --codex: #1b2d3f;
   --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
 }
 [data-theme=harbor] {

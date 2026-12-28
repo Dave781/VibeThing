@@ -111,12 +111,13 @@ An alert comes up ten minutes before a meeting, on whatever screen you are on. W
 
 ## Color schemes
 
-Choose Auto, Light, or Dark in Settings, which is the fifth button, or the last page of Desk during a call. Auto follows the Mac, and changes within about five seconds of it. Each mode remembers its own scheme.
+Choose Auto, Light, or Dark in Settings, which is the fifth button, or the last page of Desk during a call. Auto follows the Mac, and changes within about five seconds of it. In Settings, each column is a family, with its light half above its dark one. Picking either half sets both, so Auto keeps the pair together. The last row has no light half.
 
 | Scheme | Mode | For |
 |---|---|---|
-| Violet light (default) | Light | Bright rooms. White, with purple for what is selected. |
-| Violet dark (default) | Dark | The matching half. Near black, with lavender for what is selected. |
+| Violet (default) | Light and dark | White with purple, and near black with lavender |
+| Aqua | Light and dark | White with teal, and deep sea with aqua. Built on [Pantone's color for 2027](https://www.pantone.com/color-finder/14-4812-tcx), Aqua Splash. |
+| Luminous | Light and dark | White with electric blue, and midnight with pale blue. Built on [WGSN and Coloro's color for 2027](https://www.wgsn.com/en/blogs/colour-year-2027-luminous-blue), Luminous Blue, with their Pop Pink. Both are approximate, not official screen values. |
 | Harbor | Dark | Most rooms. Navy and pale blue. |
 | Lamplight | Dark | The original green |
 | Night | Dark | Dark rooms. Black, with dim, warm text. |

@@ -135,6 +135,9 @@ test('light and dark stay put whatever the Mac does', async () => {
 test('picking a scheme from the other mode shows it and switches to that mode', async () => {
   const { c, mac, set } = withSettings({}); await mac(true); await set('theme', 'violet'); assert.equal(c.state.settings.mode, 'light'); assert.equal(c.state.theme, 'violet'); await set('theme', 'night'); assert.equal(c.state.settings.mode, 'dark'); assert.equal(c.state.theme, 'night');
 });
+test('picking one half of a pair sets the other, so auto keeps them together, and one without a partner changes only its own mode', async () => {
+  const { c, mac, set } = withSettings({}); await mac(true); await set('theme', 'aquadark'); assert.equal(c.state.settings.light, 'aqua'); await mac(false); assert.equal(c.state.theme, 'aqua'); await set('theme', 'luminous'); await set('mode', 'auto'); await mac(true); assert.equal(c.state.theme, 'luminousdark'); await set('theme', 'night'); assert.deepEqual([c.state.settings.dark, c.state.settings.light], ['night', 'luminous']);
+});
 test('changing the sort reorders the list at once', async () => {
   const helper = { send: async () => null }, list = [{ id: 'a', app: 'Codex', title: 'B', status: 'finished', at: 2, earlier: [] }, { id: 'b', app: 'Claude', title: 'A', status: 'waiting', at: 1, earlier: ['z'], url: 'u' }];
   const c = createController({ hw: helper, calls: helper, openApp: async () => {}, sessions: { read: async () => list, setFront() {}, markSeen() {} } }); await c.poll.sessions(); assert.deepEqual(c.state.sessions.map(s => s.id), ['b', 'a'], 'what needs you comes first'); assert.equal(c.state.sessions[0].url, undefined, 'links stay on the Mac'); assert.equal(c.state.sessions[0].earlier, 1);
