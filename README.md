@@ -67,7 +67,7 @@ Every active Claude and Codex session is in the list: any that is not archived a
 | Gray | Working | A turn is running | A turn is running |
 | Empty ring | Reviewed, or older | You have looked at it since it ended | You have read it |
 
-- **Needs you** puts sessions in this order: needs you, finished, needs you but you have already looked, working, then the rest. Looking at a session, on the Mac or by opening it from here, moves it down. It never removes it.
+- **Needs you** puts sessions in this order: needs you, finished, needs you but you have already looked, working, then the rest. Within each, the one that finished last is first. Looking at a session, on the Mac or by opening it from here, moves it down. It never removes it.
 - **Recent**, **App**, and **Name** show the same sessions in another order. The choice is remembered.
 - The bubble color is the app: a purple tint for Claude, and a blue one for Codex.
 - Scroll with a finger or the knob. When something needs you, it is already selected, so one press opens it.

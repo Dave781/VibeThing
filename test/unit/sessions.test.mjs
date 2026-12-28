@@ -46,14 +46,15 @@ test('Claude: links use checked ids only', () => {
   assert.deepEqual(claude([record(1, { sessionId: 'local_x/../../y?z' })], [{ sessionId: 'x&y', status: 'waiting' }]), []);
 });
 
-const line = (type, payload) => JSON.stringify({ type, payload }), event = type => line('event_msg', { type });
+const line = (type, payload, timestamp) => JSON.stringify({ timestamp, type, payload }), event = (type, at) => line('event_msg', { type }, at && new Date(at).toISOString());
 test('Codex: the end of a session file shows running, finished, and asked', () => {
-  assert.deepEqual(readTail(['ut in half"}', event('task_started')].join('\n')), { running: true, asked: false });
-  assert.deepEqual(readTail([event('task_started'), event('task_complete')].join('\n')), { running: false, asked: false });
+  assert.deepEqual(readTail(['ut in half"}', event('task_started')].join('\n')), { running: true, asked: false, ended: undefined });
+  assert.deepEqual(readTail([event('task_started'), event('task_complete')].join('\n')), { running: false, asked: false, ended: undefined });
   const ask = line('response_item', { type: 'function_call', name: 'request_user_input_async' });
-  assert.deepEqual(readTail([event('task_started'), ask, event('task_complete')].join('\n')), { running: false, asked: true });
-  assert.deepEqual(readTail([ask, event('user_message'), event('task_started')].join('\n')), { running: true, asked: false }, 'answered');
-  assert.deepEqual(readTail('nothing useful'), { running: null, asked: false });
+  assert.deepEqual(readTail([event('task_started'), ask, event('task_complete')].join('\n')), { running: false, asked: true, ended: undefined });
+  assert.deepEqual(readTail([ask, event('user_message'), event('task_started')].join('\n')), { running: true, asked: false, ended: undefined }, 'answered');
+  assert.deepEqual(readTail('nothing useful'), { running: null, asked: false, ended: undefined });
+  assert.equal(readTail([event('task_started'), event('task_complete', NOW)].join('\n')).ended, NOW, 'when it finished'); assert.equal(readTail([event('task_complete', NOW), event('task_started')].join('\n')).ended, undefined, 'it is running again');
 });
 test('Codex: unread threads need you, and read ones stay in the list', () => {
   const run = (tail, o = {}) => brief(codexSessions({ threads: [{ id: id(1), title: 'T', at: NOW }], unread: new Set([id(1)]), tail: () => ({ touched: NOW - MIN, ...tail }), now: NOW, ...o })), read = { unread: new Set() }, seen = { seen: { ['codex:' + id(1)]: NOW } };
@@ -64,12 +65,20 @@ test('Codex: unread threads need you, and read ones stay in the list', () => {
   for (const o of [read, seen]) assert.deepEqual(run({ running: false, asked: true }, o), ['waiting: Asked a question, seen'], 'read, and still not answered');
   assert.deepEqual(run({ running: true, asked: true }, read), ['waiting: Asked a question'], 'a turn that waits for you is not in the unread list yet'); assert.deepEqual(run({ running: false, asked: true, touched: NOW - 2 * DAY }), ['idle: Finished'], 'an old question no longer asks');
 });
-test('Codex: the file of a thread older than a day is not opened', () => {
-  const asked = [], threads = [{ id: id(1), title: 'New', at: NOW - DAY + 1 }, { id: id(2), title: 'Old', at: NOW - DAY }, { id: id(3), title: 'Old and unread', at: NOW - 3 * DAY }], out = codexSessions({ threads, unread: new Set([id(3)]), tail: t => { asked.push(t.title); return { running: false }; }, now: NOW });
-  assert.deepEqual(asked, ['New']); assert.deepEqual(brief(out), ['idle: Reviewed', 'idle: Reviewed', 'idle: Finished']); assert.equal(out[2].at, NOW - 3 * DAY);
+test('Codex: one that finished over a day ago is idle, read or not', () => {
+  const threads = [{ id: id(1), title: 'New', at: NOW - DAY + 1 }, { id: id(2), title: 'Old', at: NOW - DAY }, { id: id(3), title: 'Old and unread', at: NOW - 3 * DAY }], out = codexSessions({ threads, unread: new Set([id(3)]), tail: () => ({ running: false }), now: NOW });
+  assert.deepEqual(brief(out), ['idle: Reviewed', 'idle: Reviewed', 'idle: Finished']); assert.equal(out[2].at, NOW - 3 * DAY);
 });
 
 const row = (id, app, status, title, at, o) => ({ id, app, status, title, at, ...o });
+test('a session keeps the time it finished, however it was opened or touched since', () => {
+  const [c] = claude([record(1, { lastTurnEdgeAt: NOW - 90 * MIN, lastActivityAt: NOW - MIN, lastFocusedAt: NOW })]); assert.deepEqual([c.reason, c.at], ['Reviewed', NOW - 90 * MIN]);
+  const [x] = codexSessions({ threads: [{ id: id(1), title: 'T', at: NOW }], unread: new Set(), tail: () => ({ running: false, asked: false, ended: NOW - 3 * DAY, touched: NOW - MIN }), now: NOW }); assert.deepEqual([x.status, x.at], ['idle', NOW - 3 * DAY]);
+});
+test('needs you: what has to be checked first, by priority, then everything else by when it finished', () => {
+  const rows = [['reviewed long ago', 'idle', 10], ['still waiting', 'waiting', 90, true], ['reviewed just now', 'idle', 80], ['finished first', 'finished', 20], ['working', 'working', 95], ['asks you', 'waiting', 5], ['finished last', 'finished', 70]].map(([id, status, at, reviewed = false]) => ({ ...row(id, 'Claude', status, id, at), reviewed }));
+  assert.deepEqual(rows.sort(SORTS.needs).map(r => r.id), ['asks you', 'finished last', 'finished first', 'still waiting', 'working', 'reviewed just now', 'reviewed long ago']);
+});
 test('repeats of a finished task share one row, the newest, and waiting ones never merge', () => {
   const out = group([row('b', 'Claude', 'finished', 'Report', 5), row('c', 'Claude', 'finished', 'Report', 8), row('x', 'Codex', 'finished', 'Report', 7), row('d', 'Claude', 'waiting', 'Report', 1), row('e', 'Claude', 'waiting', 'Report', 2)]);
   assert.deepEqual(out.map(x => x.id), ['c', 'x', 'e', 'd']); assert.deepEqual(out[0].earlier, ['b']);
@@ -103,8 +112,8 @@ test('the reader combines both apps from files on disk', async t => {
   const { desk, codex, logs, reader, save } = disk(t); save(record(1)); fs.writeFileSync(path.join(desk, 'local_half.json'), '{"sessionId":');
   const roll = path.join(codex, 'r.jsonl'); fs.writeFileSync(roll, 'x'.repeat(700 * 1024) + '\n' + event('task_started') + '\n' + event('task_complete') + '\n'); fs.utimesSync(roll, (NOW - 2 * MIN) / 1000, (NOW - 2 * MIN) / 1000);
   let db = new DatabaseSync(path.join(codex, 'state_5.sqlite')); db.exec('create table threads (id, name, title, preview, rollout_path, updated_at, archived, thread_source, source, recency_at)');
-  const at = Math.floor(NOW / 1000) - 120, put = db.prepare('insert into threads values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'), add = (n, title, { when = at, archived = 0, from = null, used = when } = {}) => put.run(id(n), '', title, '', roll, when, archived, from, 'vscode', used);
-  add(5, 'Codex task'); add(6, 'Helper', { from: 'subagent' }); add(7, 'Old', { archived: 1 }); add(8, 'Last week', { when: at - 6 * 86400 }); add(9, 'Longer ago', { when: at - 7 * 86400 });
+  const at = Math.floor(NOW / 1000) - 120, put = db.prepare('insert into threads values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'), add = (n, title, { when = at, archived = 0, from = null, used = when, file = roll } = {}) => put.run(id(n), '', title, '', file, when, archived, from, 'vscode', used);
+  add(5, 'Codex task'); add(6, 'Helper', { from: 'subagent' }); add(7, 'Old', { archived: 1 }); const old = path.join(codex, 'old.jsonl'); fs.writeFileSync(old, event('task_complete', (at - 6 * 86400) * 1000) + '\n'); add(8, 'Last week', { when: at - 3600, file: old }); // opened again an hour ago add(9, 'Longer ago', { when: at - 7 * 86400 });
   add(10, 'Copied from Claude', { used: at - 9000 }); add(11, 'Copied, then used in Codex', { when: at - 60 }); db.close();
   fs.writeFileSync(path.join(codex, 'external_agent_session_imports.json'), JSON.stringify({ records: [10, 11].map(n => ({ imported_thread_id: id(n), imported_at: at - 100 })) }));
   db = new DatabaseSync(path.join(codex, '.codex-global-state.sqlite')); db.exec('create table settings (scope, key, value)'); db.prepare('insert into settings values (?, ?, ?)').run('s', 'electron-thread-read-state-v1', JSON.stringify({ unreadByIdentity: { a: { b: [id(5), id(6), id(7)] } } })); db.close();

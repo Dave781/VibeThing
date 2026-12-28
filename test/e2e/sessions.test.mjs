@@ -22,6 +22,10 @@ test('once you look at one that needs you, it moves below what finished, and the
   await x.show([session(1, 'waiting', { at: 9 }), session(2, 'waiting', { at: 8 }), session(3, 'finished', { at: 7 }), session(4, 'working', { at: 10 })]); await x.b.sees('#rows .on b', 'Task 1'); await x.b.key('Enter'); await x.b.sees('#value', '1'); await x.b.sees('#rows .on b', 'Task 2'); assert.equal(await titles(), 'Task 2,Task 3,Task 1,Task 4');
   await x.settled(); await x.b.key('Enter'); await x.b.sees('#what', 'finished'); await x.b.sees('#rows .on b', 'Task 3'); await x.settled(); await x.b.key('Enter'); await x.b.sees('#what', 'still waiting'); await x.b.sees('#value', '2'); assert.equal(await titles(), 'Task 1,Task 2,Task 4,Task 3'); assert.deepEqual(x.urls, ['app://open/1', 'app://open/2', 'app://open/3']);
 });
+test('clearing the bubble keeps every session in the list, and all of them can be scrolled to', async () => {
+  await x.show([]); await x.show(Array.from({ length: 40 }, (_, i) => session(i, i < 2 ? 'waiting' : i < 6 ? 'finished' : 'idle', { at: Date.now() - i }))); await becomes(dot, 'urgent 2'); const before = await titles(); await x.b.tap('[data-tab=sessions]'); await becomes(dot, ' ');
+  assert.equal(await titles(), before); assert.equal(before.split(',').length, 40); for (let i = 0; i < 39; i++) await x.b.knob(1); await x.b.sees('#rows .on b', 'Task 39'); assert.ok(await x.b.run("(() => { const r = document.querySelector('#rows .on').getBoundingClientRect(), v = rows.getBoundingClientRect(); return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; })()"));
+});
 test('two quick presses open one session, not the next one too', async () => {
   await x.show([session(1, 'waiting', { at: 9 }), session(2, 'waiting', { at: 8 })]); await x.b.sees('#rows .on b', 'Task 1'); await x.b.key('Enter'); await x.b.sees('#rows .on b', 'Task 2'); await x.b.key('Enter'); await x.b.tap('#rows button'); await pause(150); assert.deepEqual(x.urls, ['app://open/1']); await x.settled(); await x.b.key('Enter'); await x.b.sees('#what', 'still waiting'); assert.deepEqual(x.urls, ['app://open/1', 'app://open/2']);
 });
