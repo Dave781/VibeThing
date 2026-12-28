@@ -17,10 +17,10 @@ export async function openBrowser() {
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); waiting.get(m.id)?.(m); waiting.delete(m.id); };
   const send = (method, params = {}) => new Promise(ok => { waiting.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
   const run = async expression => { const { result } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception.description); return result.result.value; };
-  await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 480, deviceScaleFactor: 1, mobile: false });
+  await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 480, deviceScaleFactor: 1, mobile: false }); await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   const text = sel => run(`document.querySelector(${JSON.stringify(sel)}).textContent`);
   return {
-    errors, run, text, goto: url => send('Page.navigate', { url }),
+    errors, run, text, screenshot: async () => Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64'), goto: url => send('Page.navigate', { url }),
     // waits for the text rather than sleeping a fixed time
     async sees(sel, want, ms = 4000) { let got; for (const end = Date.now() + ms; Date.now() < end; await wait(20)) { got = await text(sel).catch(() => undefined); if (got === want) return; } throw new Error(`${sel}: expected "${want}", still "${got}"`); },
     async tap(sel) {
@@ -28,6 +28,8 @@ export async function openBrowser() {
       if (!hit) throw new Error(`${sel} is covered or off screen`);
       for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
     },
+    // A finger drag. Up moves the list down, as on a phone.
+    swipe: (sel, distance) => run(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`).then(([x, y]) => send('Input.synthesizeScrollGesture', { x, y: y - distance / 2, yDistance: distance, speed: 1600, preventFling: true, gestureSourceType: 'touch' })),
     async key(key) { for (const type of ['rawKeyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: CODES[key] ?? key.toUpperCase().charCodeAt(0) }); },
     knob: steps => send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 400, y: 240, deltaX: Math.sign(steps) * 53, deltaY: 0 }),
     async close() { const gone = new Promise(r => chrome.once('exit', r)); await send('Browser.close'); ws.close(); await gone; fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); },

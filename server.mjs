@@ -15,7 +15,8 @@ import { createSpotify } from './lib/spotify.mjs';
 import { createVault } from './lib/vault.mjs';
 
 const here = p => path.join(import.meta.dirname, p), run = promisify(execFile), log = (...a) => console.log(new Date().toLocaleTimeString('en-US'), ...a);
-const local = fs.existsSync(here('config.json')) ? JSON.parse(fs.readFileSync(here('config.json'))) : {};
+const readJson = (f, bad) => { try { return JSON.parse(fs.readFileSync(here(f), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') bad(e); return {}; } };
+const local = readJson('config.json', e => { log('config.json could not be read:', e.message); process.exit(1); }), saved = readJson('settings.json', () => log('settings.json could not be read, using the defaults'));
 const config = { claude: 'claude', spotifyClientId: null, adb: process.env.ADB || 'adb', serial: null, port: 8790, devtoolsPort: 22222, ...local };
 
 // Two helper processes, so a slow window search never delays the knob.
@@ -28,7 +29,7 @@ async function connectSpotify(clientId) { // no Client ID yet: show the setup pa
   if (clientId !== undefined && spotify.setClientId(clientId)) fs.writeFileSync(here('config.json'), JSON.stringify({ ...local, spotifyClientId: clientId }, null, 2) + '\n');
   await openUrl(spotify.state.configured ? spotify.signInUrl() : web.setupPage());
 }
-const controller = createController({ hw, calls, sessions, spotify, connectSpotify, openUrl, openApp: bundle => run('open', ['-b', bundle]) });
+const controller = createController({ hw, calls, sessions, spotify, connectSpotify, saved, saveSettings: async s => fs.promises.writeFile(here('settings.json'), JSON.stringify(s, null, 2) + '\n'), openUrl, openApp: bundle => run('open', ['-b', bundle]) });
 const web = createWeb({ controller, spotify, log });
 await spotify.init();
 let stopping = false, player;

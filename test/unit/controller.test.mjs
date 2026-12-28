@@ -103,3 +103,45 @@ test('unknown actions, names, and devices are refused', async () => {
 });
 
 test('open uses the fixed app list', async () => { const { c, opened } = setup(); await c.run({ do: 'open', app: 'zoom' }); assert.deepEqual(opened, ['us.zoom.xos']); });
+
+const DEFAULT = { mode: 'auto', dark: 'harbor', light: 'paper', sort: 'recent' };
+function withSettings(saved) { // `mac` sets what the Mac reports next
+  const seen = { dark: true }, kept = [], helper = { send: async cmd => cmd === 'status' ? { output: {}, input: {}, litra: {}, dark: seen.dark } : null };
+  const c = createController({ hw: helper, calls: helper, openApp: async () => {}, saved, saveSettings: async s => kept.push({ ...s }) });
+  return { c, kept, mac: async dark => { seen.dark = dark; await c.poll.hardware(); }, set: (name, value) => c.run({ do: 'setting', name, value }) };
+}
+test('settings are checked, saved, and restored, and a damaged file falls back to the defaults', async () => {
+  const { c, kept, set } = withSettings({ mode: 'light', dark: 'paper', sort: 'bogus', extra: 1 }); assert.deepEqual(c.state.settings, { ...DEFAULT, mode: 'light' }); assert.equal(c.state.theme, 'paper');
+  for (const [name, value] of [['theme', 'x"><script>'], ['sort', 'constructor'], ['toString', 'night'], ['theme', undefined], ['mode', 'dim'], ['dark', 'night']]) await assert.rejects(set(name, value), BadRequest); assert.equal(kept.length, 0);
+  await set('sort', 'app'); assert.deepEqual(kept, [{ ...DEFAULT, mode: 'light', sort: 'app' }]); assert.deepEqual(withSettings({}).c.state.settings, DEFAULT);
+});
+test('auto follows the Mac, and remembers a scheme for each mode', async () => {
+  const { c, mac, set } = withSettings({}); assert.equal(c.state.theme, 'harbor'); await mac(false); assert.equal(c.state.theme, 'paper'); await mac(true); await set('theme', 'night'); assert.equal(c.state.settings.mode, 'auto'); await mac(false); assert.equal(c.state.theme, 'paper'); await mac(true); assert.equal(c.state.theme, 'night');
+});
+test('light and dark stay put whatever the Mac does', async () => {
+  const { c, mac, set } = withSettings({ dark: 'lamplight' }); await mac(true); await set('mode', 'light'); assert.equal(c.state.theme, 'paper'); await mac(false); await mac(true); assert.equal(c.state.theme, 'paper');
+  await set('mode', 'dark'); assert.equal(c.state.theme, 'lamplight'); await mac(false); assert.equal(c.state.theme, 'lamplight'); await set('mode', 'auto'); assert.equal(c.state.theme, 'paper');
+});
+test('picking a scheme from the other mode shows it and switches to that mode', async () => {
+  const { c, mac, set } = withSettings({}); await mac(true); await set('theme', 'paper'); assert.equal(c.state.settings.mode, 'light'); assert.equal(c.state.theme, 'paper'); await set('theme', 'night'); assert.equal(c.state.settings.mode, 'dark'); assert.equal(c.state.theme, 'night');
+});
+test('changing the sort reorders the list at once', async () => {
+  const helper = { send: async () => null }, list = [{ id: 'a', app: 'Codex', title: 'B', status: 'finished', at: 2, earlier: [] }, { id: 'b', app: 'Claude', title: 'A', status: 'waiting', at: 1, earlier: ['z'], url: 'u' }];
+  const c = createController({ hw: helper, calls: helper, openApp: async () => {}, sessions: { read: async () => list, setFront() {}, markSeen() {} } }); await c.poll.sessions(); assert.deepEqual(c.state.sessions.map(s => s.id), ['a', 'b']);
+  await c.run({ do: 'setting', name: 'sort', value: 'needs' }); assert.deepEqual(c.state.sessions.map(s => s.id), ['b', 'a']); assert.equal(c.state.sessions[0].url, undefined, 'links stay on the Mac'); assert.equal(c.state.sessions[0].earlier, 1);
+});
+
+function withSessions(first) { let time = 1000, list = first; const helper = { send: async () => null }, c = createController({ hw: helper, calls: helper, openApp: async () => {}, now: () => time, sessions: { read: async () => list, setFront() {}, markSeen() {} } });
+  return { c, show: async (l, at) => { if (at) time = at; list = l; await c.poll.sessions(); }, fresh: () => c.state.sessions.filter(s => s.fresh).map(s => s.id).join() }; }
+const ses = (id, status, at, o = {}) => ({ id, app: 'Claude', title: id, status, at, earlier: [], url: 'u', ...o });
+test('the dot is for what is new: waiting always, finished only if it ended since starting up', async () => {
+  const { c, show, fresh } = withSessions([ses('old', 'finished', 500), ses('ask', 'waiting', 400), ses('w', 'working', 900)]); await c.poll.sessions(); assert.equal(fresh(), 'ask');
+  await show([ses('old', 'finished', 500), ses('w', 'finished', 1500), ses('ask', 'waiting', 400)], 2000); assert.equal(fresh(), 'w,ask');
+});
+test('clearing takes the dot away but keeps the session, until something new happens in it', async () => {
+  const { c, show, fresh } = withSessions([ses('a', 'waiting', 900)]); await c.poll.sessions(); await c.run({ do: 'clear' }); assert.equal(fresh(), ''); assert.equal(c.state.sessions[0].status, 'waiting'); await show([ses('a', 'waiting', 900)], 5000); assert.equal(fresh(), '', 'stays cleared');
+  await show([ses('a', 'finished', 6000)], 6100); assert.equal(fresh(), 'a', 'finishing is news'); await c.run({ do: 'clear' }); await show([ses('a', 'waiting', 7000)], 7100); assert.equal(fresh(), 'a', 'so is asking again');
+});
+test('looking at a session on the Mac clears its dot, even before you answer', async () => {
+  const { c, show, fresh } = withSessions([ses('a', 'waiting', 900, { looked: 100 })]); await c.poll.sessions(); assert.equal(fresh(), 'a'); await show([ses('a', 'waiting', 900, { looked: 950 })]); assert.equal(fresh(), ''); assert.equal(c.state.sessions.length, 1); assert.equal(c.state.sessions[0].looked, undefined);
+});

@@ -1,6 +1,7 @@
 # built or machine-specific
 bin/
 config.json
+settings.json
 device-backup/
 node_modules/
 .DS_Store

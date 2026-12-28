@@ -1,63 +1,94 @@
-/* Bottle green, brass and ivory, after a banker's desk lamp. Fixed 800x480, Chromium 69. */
+/* Fixed 800x480, Chromium 69. Colors come from themes.css. */
 @font-face { font-family: Din; src: url(/din.ttf); }
-:root { --ground: #12302b; --panel: #1f4a42; --press: #2d6459; --ivory: #f5f0e1; --sage: #a9c4b8; --brass: #eab64f; --muted: #ff7d5c; --ink: #10231f; }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html, body { width: 800px; height: 480px; overflow: hidden; background: var(--ground); color: var(--ivory); font: 26px/1.2 Din, sans-serif; user-select: none; }
-button { font: inherit; color: var(--ivory); background: var(--panel); border: 0; border-radius: 10px; }
+html, body { width: 800px; height: 480px; overflow: hidden; background: var(--ground); color: var(--text); font: 26px/1.2 Din, sans-serif; user-select: none; }
+button { font: inherit; color: var(--text); background: var(--panel); border: 0; border-radius: 10px; }
 button:active { background: var(--press); } button:focus { outline: 0; } button:disabled { opacity: .45; }
+h1 { font-size: 34px; font-weight: normal; height: 42px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+p { color: var(--quiet); }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-gap: 12px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 48px; padding: 4px; border-radius: 10px; background: var(--panel); }
+.seg button { padding: 0; background: none; border-radius: 6px; color: var(--quiet); font-size: 24px; } .seg .on { background: var(--strong); color: var(--on-strong); }
+.app { border-radius: 6px; padding: 0 10px; background: var(--claude); color: var(--on-app); font-size: 20px; line-height: 28px; font-style: normal; } .app.codex { background: var(--codex); }
+
+/* top row, one label under each of the five top buttons */
 nav { display: grid; grid-template-columns: repeat(5, 160px); height: 58px; }
-nav button { background: none; border-radius: 0 0 14px 14px; color: var(--sage); }
-nav button.on { background: var(--brass); color: var(--ink); }
-#badge { display: none; min-width: 30px; height: 30px; margin-left: 8px; padding: 0 8px; border-radius: 15px; background: var(--muted); color: var(--ink); font-size: 22px; line-height: 30px; font-style: normal; vertical-align: 2px; } #badge.on { display: inline-block; }
-#micflag { display: flex; align-items: center; justify-content: center; color: var(--sage); }
-#micflag.muted { color: var(--muted); } #micflag.live { color: var(--ivory); }
+nav button { background: none; border-radius: 0 0 14px 14px; color: var(--quiet); } nav button.on { background: var(--accent); color: var(--on-accent); }
+#corner.muted { color: var(--alert); } #corner.live { color: var(--text); }
+/* The dot: flashing in the alert color when a session is waiting for you, solid in the selected color when one finished. Under one flash a second. */
+nav button[data-tab=sessions] { position: relative; padding-left: 24px; }
+#dot { display: none; position: absolute; left: 6px; top: 6px; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px; font-size: 20px; line-height: 28px; font-style: normal; text-align: center; box-shadow: 0 0 0 3px var(--ground); }
+#dot.done { display: block; background: var(--accent); color: var(--on-accent); } #dot.urgent { display: block; background: var(--alert); color: var(--on-alert); animation: flash 1.2s infinite; }
+@keyframes flash { 0%, 50% { opacity: 1; } 65%, 85% { opacity: .15; } 100% { opacity: 1; } }
 main { position: absolute; left: 24px; top: 78px; width: 492px; height: 382px; }
 section { display: none; height: 100%; position: relative; } section.on { display: block; }
-h1 { font-size: 34px; font-weight: normal; height: 42px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-p { color: var(--sage); }
-.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-gap: 12px; }
-#mic { width: 100%; height: 128px; margin: 10px 0; font-size: 54px; background: var(--ivory); color: var(--ink); }
-#mic.muted { background: var(--muted); } #mic.wait { background: var(--panel); color: var(--ivory); }
-#incall .row button { height: 104px; } #cam.off, #hand.up { background: var(--brass); color: var(--ink); }
-#leave.sure { background: var(--muted); color: var(--ink); }
+
+/* sessions */
+/* Lists scroll by finger or knob. They are 12px wider than their rows, so the scroll mark sits in the margin and nothing shifts. */
+#rows, #choices { width: 504px; padding-right: 6px; overflow-x: hidden; overflow-y: scroll; overscroll-behavior: contain; touch-action: pan-y; }
+#rows::-webkit-scrollbar, #choices::-webkit-scrollbar { width: 6px; } #rows::-webkit-scrollbar-thumb, #choices::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--quiet); } #rows::-webkit-scrollbar-track, #choices::-webkit-scrollbar-track { background: none; }
+#rows { height: 320px; margin-top: 14px; } #rows button { display: block; position: relative; width: 100%; height: 74px; margin-bottom: 8px; padding: 0 116px 0 18px; text-align: left; }
+#rows b { display: block; font-size: 26px; font-weight: normal; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rows small { display: block; font-size: 21px; line-height: 27px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #rows .waiting small { color: var(--alert); }
+#rows .app { position: absolute; right: 16px; top: 23px; }
+#rows .on { background: var(--accent); color: var(--on-accent); } #rows .on small { color: var(--on-accent); } #rows .on .app { box-shadow: 0 0 0 3px var(--on-accent); }
+#clear { display: none; padding-top: 72px; } #clear p { margin-top: 8px; line-height: 1.35; }
+
+/* calls */
+#mic { width: 100%; height: 128px; margin: 10px 0; font-size: 54px; background: var(--strong); color: var(--on-strong); }
+#mic.muted { background: var(--alert); color: var(--on-alert); } #mic.wait { background: var(--panel); color: var(--text); }
+#incall .row button { height: 104px; } #cam.off, #hand.up { background: var(--accent); color: var(--on-accent); } #leave.sure { background: var(--alert); color: var(--on-alert); }
 #callhelp { height: 88px; padding-top: 6px; line-height: 1.35; } #nocall .row button { height: 130px; }
 #devices { position: absolute; left: 0; right: 0; bottom: 0; } #devices button { height: 72px; padding: 0 16px; text-align: left; min-width: 0; }
-#devices small { display: block; font-size: 20px; color: var(--sage); } #devices b { display: block; font-size: 22px; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#choices { height: 336px; margin-top: 4px; overflow: hidden; } #choices button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 50px; margin-bottom: 6px; padding: 0 16px; font-size: 24px; }
-#choices b { font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #choices small { flex: none; margin-left: 12px; font-size: 20px; color: var(--sage); }
-#choices .on { background: var(--brass); color: var(--ink); } #choices .on small { color: var(--ink); }
+#devices small { display: block; font-size: 20px; color: var(--quiet); } #devices b { display: block; font-size: 22px; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* choosing from a list */
+#rows button:last-child, #choices button:last-child { margin-bottom: 0 !important; }
+#choices { height: 336px; margin-top: 4px; } #choices button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 50px; margin-bottom: 6px; padding: 0 16px; font-size: 24px; }
+#choices b { font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #choices small { flex: none; margin-left: 12px; font-size: 20px; color: var(--quiet); }
+#choices .on { background: var(--accent); color: var(--on-accent); } #choices .on small { color: var(--on-accent); }
+
+/* music */
 #track { display: flex; height: 176px; margin-bottom: 14px; }
 #art { width: 176px; height: 176px; margin-right: 20px; border-radius: 4px; background: var(--panel) center / cover; flex: none; }
 #words { min-width: 0; padding-top: 8px; } #title { height: auto; max-height: 82px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-#artist { margin-top: 8px; color: var(--ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #source { margin-top: 4px; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#music .row button { padding: 0; font-size: 24px; } #transport button { height: 104px; } #more { margin-top: 14px; } #more button { height: 72px; } #like.set { background: var(--brass); color: var(--ink); } #speaker.muted { background: var(--muted); color: var(--ink); }
-#lamp { width: 100%; height: 150px; margin: 14px 0 20px; font-size: 44px; } #lamp.lit { color: var(--ink); }
-label { display: block; height: 34px; color: var(--sage); }
+#artist { margin-top: 8px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #source { margin-top: 4px; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#music .row button { padding: 0; font-size: 24px; } #transport button { height: 104px; } #more { margin-top: 14px; } #more button { height: 72px; }
+#like.set { background: var(--accent); color: var(--on-accent); } #speaker.muted { background: var(--alert); color: var(--on-alert); }
+
+/* light and webcam. The lamp and warmth colors show the light itself, so they stay the same in every scheme. */
+#lamp { width: 100%; height: 150px; margin: 14px 0 20px; font-size: 44px; } #lamp.lit { color: #10192a; }
+label { display: block; height: 34px; color: var(--quiet); }
 input[type=range] { -webkit-appearance: none; width: 100%; height: 72px; border-radius: 10px; background: var(--panel); outline: 0; overflow: hidden; }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 72px; border-radius: 10px; background: var(--ivory); border: 4px solid var(--ground); }
-#warmth { height: 88px; background: linear-gradient(90deg, #ffb765, #fff0d8 55%, #cfe2ff); } #warmth::-webkit-slider-thumb { height: 88px; background: var(--ink); }
-#camera .row { margin: 14px 0 16px; } #camera .row button { height: 76px; } #camera .row button.set { background: var(--brass); color: var(--ink); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 72px; border-radius: 10px; background: var(--strong); border: 4px solid var(--ground); }
+#warmth { height: 88px; background: linear-gradient(90deg, #ffb765, #fff0d8 55%, #cfe2ff); } #warmth::-webkit-slider-thumb { height: 88px; background: #10192a; border-color: #f5f7fa; }
+#camera .row { margin: 14px 0 16px; } #camera .row button { height: 76px; } #camera .row button.set { background: var(--accent); color: var(--on-accent); }
 #cambright { height: 58px; margin-bottom: 14px; } #camcontrast { height: 58px; } #cambright::-webkit-slider-thumb, #camcontrast::-webkit-slider-thumb { height: 58px; }
+
+/* settings: each card is painted in its own scheme */
+#modes { position: absolute; right: 0; top: -3px; width: 264px; }
+#schemes { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 16px; margin-top: 14px; }
+#schemes button { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; position: relative; height: 153px; padding: 16px 18px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 2px var(--panel); }
+#schemes b { display: block; font-weight: normal; font-size: 28px; line-height: 34px; } #schemes small { display: block; font-size: 20px; line-height: 26px; color: var(--quiet); }
+#schemes div { display: flex; position: absolute; left: 18px; right: 18px; bottom: 18px; height: 26px; } #schemes i { flex: 1; margin-right: 6px; border-radius: 5px; } #schemes i:last-child { margin-right: 0; }
+#schemes i:nth-child(1) { background: var(--panel); } #schemes i:nth-child(2) { background: var(--accent); } #schemes i:nth-child(3) { background: var(--alert); } #schemes i:nth-child(4) { background: var(--claude); } #schemes i:nth-child(5) { background: var(--codex); }
+#schemes .on { box-shadow: inset 0 0 0 5px var(--accent); }
+
+/* the dial sits beside the real knob */
 #dial { position: absolute; right: 0; top: 56px; width: 290px; height: 424px; pointer-events: none; }
-#ticks line { stroke: var(--panel); stroke-width: 7; stroke-linecap: round; } #ticks line.lit { stroke: var(--brass); }
-#dial.idle #ticks line.lit { stroke: var(--sage); } #dial.alert #ticks line.lit { stroke: var(--muted); }
-#reading { position: absolute; left: 118px; right: 12px; top: 134px; text-align: center; }
-#reading b { display: block; font-size: 84px; line-height: 84px; font-weight: normal; } #reading span { display: block; } #reading small { display: block; font-size: 21px; color: var(--sage); margin-top: 6px; }
-#note { position: absolute; left: 24px; bottom: 20px; width: 492px; padding: 16px 20px; border-radius: 10px; background: var(--ivory); color: var(--ink); display: none; }
-#note.on { display: block; }
-/* sessions */
-#rows { height: 100%; overflow: hidden; } #rows button { display: block; position: relative; width: 100%; height: 88px; margin-bottom: 10px; padding: 0 104px 0 18px; text-align: left; }
-#rows b { display: block; font-size: 26px; font-weight: normal; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#rows small { display: block; font-size: 21px; line-height: 28px; color: var(--sage); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #rows .waiting small { color: var(--muted); }
-#rows i { position: absolute; right: 18px; top: 13px; font-size: 21px; line-height: 34px; font-style: normal; color: var(--sage); }
-#rows .on { background: var(--brass); color: var(--ink); } #rows .on small, #rows .on i { color: var(--ink); }
-#clear { display: none; padding-top: 108px; } #clear p { margin-top: 8px; line-height: 1.35; }
-#alert { position: absolute; left: 24px; bottom: 20px; width: 492px; height: 88px; padding: 0 18px; text-align: left; background: var(--ivory); color: var(--ink); display: none; } #alert.on { display: block; } #alert:active { background: var(--brass); }
+#ticks line { stroke: var(--panel); stroke-width: 7; stroke-linecap: round; } #ticks line.lit { stroke: var(--accent); } #dial.idle #ticks line.lit { stroke: var(--quiet); } #dial.alert #ticks line.lit { stroke: var(--alert); }
+#reading { position: absolute; left: 118px; right: 12px; top: 116px; text-align: center; }
+#reading b { display: block; font-size: 84px; line-height: 84px; font-weight: normal; } #reading span { display: block; } #reading small { display: block; font-size: 21px; color: var(--quiet); margin-top: 6px; }
+#back { display: none; position: absolute; right: 12px; bottom: 52px; width: 84px; height: 56px; padding: 0; font-size: 24px; } #back.on { display: block; }
+
+/* messages */
+#note, #alert { position: absolute; left: 24px; bottom: 20px; width: 492px; border-radius: 10px; background: var(--strong); color: var(--on-strong); display: none; } #note.on, #alert.on { display: block; }
+#note { padding: 16px 20px; } #alert { height: 88px; padding: 0 116px 0 18px; text-align: left; box-shadow: 0 0 0 4px var(--alert); } #alert .app { position: absolute; right: 16px; top: 30px; }
 #alert b { display: block; font-weight: normal; font-size: 26px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #alert small { display: block; font-size: 21px; line-height: 28px; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; height: 48px; padding: 4px; border-radius: 10px; background: var(--panel); } .seg button { background: none; border-radius: 6px; color: var(--sage); font-size: 24px; } .seg .on { background: var(--ivory); color: var(--ink); }
+
 /* the Spotify pages, which open on the Mac */
 html.mac { width: auto; height: auto; overflow: auto; }
-body.mac { width: auto; max-width: 620px; height: auto; margin: 0 auto; padding: 72px 24px; overflow: auto; font-size: 20px; line-height: 1.5; user-select: text; } html { background: var(--ground); }
-.mac h1 { height: auto; margin-bottom: 12px; } .mac ol { padding-left: 24px; margin: 24px 0; } .mac li { margin-bottom: 10px; } .mac a { color: var(--brass); } .mac code { background: var(--panel); padding: 2px 8px; border-radius: 4px; font-size: 18px; }
-.mac label { height: auto; } .mac input { display: block; width: 100%; margin: 6px 0 16px; padding: 12px 14px; border: 2px solid var(--panel); border-radius: 10px; background: #0d2420; color: var(--ivory); font: 20px ui-monospace, monospace; } .mac input:focus { border-color: var(--brass); outline: 0; }
-.mac form button { padding: 14px 22px; background: var(--brass); color: var(--ink); } .mac form button:focus { outline: 3px solid var(--ivory); outline-offset: 2px; } #problem { margin-top: 16px; }
+body.mac { width: auto; max-width: 620px; height: auto; margin: 0 auto; padding: 72px 24px; overflow: auto; font-size: 20px; line-height: 1.5; user-select: text; }
+.mac h1 { height: auto; margin-bottom: 12px; } .mac ol { padding-left: 24px; margin: 24px 0; } .mac li { margin-bottom: 10px; } .mac a { color: var(--accent); } .mac code { background: var(--panel); padding: 2px 8px; border-radius: 4px; font-size: 18px; }
+.mac label { height: auto; } .mac input { display: block; width: 100%; margin: 6px 0 16px; padding: 12px 14px; border: 2px solid var(--quiet); border-radius: 10px; background: var(--ground); color: var(--text); font: 20px ui-monospace, monospace; } .mac input:focus { border-color: var(--accent); outline: 0; }
+.mac form button { padding: 14px 22px; background: var(--accent); color: var(--on-accent); } .mac form button:focus { outline: 3px solid var(--text); outline-offset: 2px; } #problem { margin-top: 16px; }

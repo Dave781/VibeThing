@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Controller</title><link rel="stylesheet" href="/style.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Controller</title><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/style.css"></head>
 <body>
-<nav id="tabs"><button data-tab="sessions">Sessions<i id="badge"></i></button><button data-tab="calls">Calls</button><button data-tab="music">Music</button><button data-tab="desk">Desk</button><div id="micflag"></div></nav>
+<nav id="tabs"><button data-tab="sessions"><i id="dot"></i>Sessions</button><button data-tab="calls">Calls</button><button data-tab="music">Music</button><button data-tab="desk">Desk</button><button id="corner"></button></nav>
 <main>
-  <section id="sessions"><div id="rows"></div><div id="clear"><h1>Nothing needs you</h1><p>Claude and Codex sessions show up here when they finish or ask you something.</p></div></section>
+  <section id="sessions"><div class="seg" id="sorts"><button data-sort="recent">Recent</button><button data-sort="needs">Needs you</button><button data-sort="app">App</button><button data-sort="name">Name</button></div><div id="rows"></div><div id="clear"><h1>Nothing needs you</h1><p>Claude and Codex sessions show up here when they finish or ask you something.</p></div></section>
   <section id="calls">
     <h1 id="callname"></h1>
     <div id="incall"><button id="mic" data-call="mic"></button>
@@ -25,9 +25,18 @@
     <label for="cambright" id="cambrightname"></label><input id="cambright" type="range">
     <label for="camcontrast" id="camcontrastname"></label><input id="camcontrast" type="range">
   </section>
+  <section id="settings"><h1>Color scheme</h1><div class="seg" id="modes"><button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div>
+    <div id="schemes">
+      <button data-theme="harbor"><b>Harbor</b><small>Easiest to read</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
+      <button data-theme="lamplight"><b>Lamplight</b><small>The original green</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
+      <button data-theme="night"><b>Night</b><small>For dark rooms</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
+      <button data-theme="paper"><b>Paper</b><small>Light</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
+    </div>
+  </section>
   <section id="picker"><h1 id="pickname"></h1><div id="choices"></div></section>
 </main>
 <aside id="dial"><svg viewBox="0 0 290 424" width="290" height="424"><g id="ticks"></g></svg><div id="reading"><b id="value"></b><span id="what"></span><small id="press"></small></div></aside>
-<button id="alert"><b id="alerttitle"></b><small id="alertwhy"></small></button>
+<button id="back">Back</button>
+<button id="alert"><b id="alerttitle"></b><small id="alertwhy"></small><i id="alertapp"></i></button>
 <div id="note" role="status"></div>
 <script src="/app.js"></script></body></html>

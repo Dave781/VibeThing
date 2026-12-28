@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { claudeSessions, codexSessions, readTail, arrange, ago, createSessionReader } from '../../lib/sessions.mjs';
+import { claudeSessions, codexSessions, readTail, group, SORTS, ago, createSessionReader } from '../../lib/sessions.mjs';
 
 const NOW = 1.8e12, MIN = 6e4, DAY = 864e5, id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const record = (n, o = {}) => ({ sessionId: 'local_' + id(n), cliSessionId: id(n), title: 'Task ' + n, isArchived: false, lastFocusedAt: NOW - 60 * MIN, lastTurnEdgeAt: NOW - 5 * MIN, lastActivityAt: NOW - 5 * MIN, ...o });
@@ -50,10 +50,14 @@ test('Codex: unread threads need you, read ones do not', () => {
   assert.deepEqual(run({ running: false }, { seen: { ['codex:' + id(1)]: NOW } }), [], 'opened from here');
 });
 
-test('waiting comes first, and repeats of a finished task share one row', () => {
-  const s = (id, status, title, at) => ({ id, app: 'Claude', status, title, at });
-  const out = arrange([s('a', 'working', 'W', 9), s('b', 'finished', 'Report', 5), s('c', 'finished', 'Report', 8), s('d', 'waiting', 'Q', 1), s('e', 'waiting', 'Q', 2)]);
-  assert.deepEqual(out.map(x => x.id), ['e', 'd', 'c', 'a']); assert.deepEqual(out[2].earlier, ['b']);
+const row = (id, app, status, title, at) => ({ id, app, status, title, at });
+test('repeats of a finished task share one row, the newest, and waiting ones never merge', () => {
+  const out = group([row('b', 'Claude', 'finished', 'Report', 5), row('c', 'Claude', 'finished', 'Report', 8), row('x', 'Codex', 'finished', 'Report', 7), row('d', 'Claude', 'waiting', 'Report', 1), row('e', 'Claude', 'waiting', 'Report', 2)]);
+  assert.deepEqual(out.map(x => x.id), ['c', 'x', 'e', 'd']); assert.deepEqual(out[0].earlier, ['b']);
+});
+test('each sort puts the right one first, newest first within a tie', () => {
+  const list = [row('a', 'Codex', 'finished', 'beta 10', 9), row('b', 'Claude', 'waiting', 'Beta 2', 3), row('c', 'Claude', 'working', 'alpha', 7), row('d', 'Claude', 'waiting', 'gamma', 5)], by = k => [...list].sort(SORTS[k]).map(x => x.id).join('');
+  assert.equal(by('recent'), 'acdb'); assert.equal(by('needs'), 'dbac'); assert.equal(by('app'), 'cdba'); assert.equal(by('name'), 'cbad');
 });
 test('ages read naturally', () => assert.deepEqual([5e3, 3 * MIN, 125 * MIN, 50 * 60 * MIN, -9].map(ago), ['just now', '3 min ago', '2 hr ago', '2 d ago', 'just now']));
 

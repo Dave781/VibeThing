@@ -22,14 +22,15 @@ Press Control-C to stop. The Car Thing goes back to its standby page.
 
 ## Controls
 
-| Control | Sessions | Calls | Music | Desk |
-|---|---|---|---|---|
-| Top button | 1 | 2 | 3 | 4, and again to switch between light and webcam |
-| Turn knob | Choose a session | Volume | Volume | Brightness or zoom |
-| Press knob | Open it on the Mac | Mute mic | Play or pause | Light on or off, or zoom to 1.0x |
+| Control | Sessions | Calls | Music | Desk | Settings |
+|---|---|---|---|---|---|
+| Top button | 1 | 2 | 3 | 4, and again to switch between light and webcam | 5, when you are not in a call |
+| Turn knob | Choose a session | Volume | Volume | Brightness or zoom | Try a color scheme |
+| Press knob | Open it on the Mac | Mute mic | Play or pause | Light on or off, or zoom to 1.0x | Done |
 
-- The button by the knob goes back to Sessions, the default screen. So does two minutes without use, unless you are in a call.
-- The small fifth button mutes the call microphone from any screen.
+- The button by the knob goes back one screen at a time, and so does Back on the screen. In a list, it closes the list first.
+- During a call, the fifth button mutes the microphone from any screen. The label under it always says what it does. For a second after a call starts or ends it ignores presses, so reaching for Settings cannot unmute you.
+- After two minutes without use, it returns to Sessions, unless you are in a call.
 - On Calls, tap Microphone or Camera to choose another one. Leave needs two taps.
 
 ## Sessions
@@ -40,11 +41,36 @@ Press Control-C to stop. The Car Thing goes back to its standby page.
 | Finished | Ended in the last day, after you last looked at it | Marked unread by the app in the last day |
 | Working | A turn is running | A turn is running |
 
-- When something needs you, the dial turns coral and the Sessions button shows a count. On any other screen, an alert appears that opens the session when tapped.
+- The list starts with the most recent. The buttons above it sort by what needs you, by app, or by name, and the choice is remembered.
+- Claude is always purple and Codex is always green.
+- Scroll with a finger or the knob. When something needs you, it is already selected, so one press opens it.
+
+A dot in the top left corner, on the Sessions button, shows on every screen:
+
+| Dot | Means | Also |
+|---|---|---|
+| Flashing, with a count | A session needs you | An alert that opens it when tapped |
+| Solid, in another color, with a count | A session finished | Nothing else |
+
+- To clear the dot, tap that corner, press the first button, or look at the session on the Mac. The sessions stay in the list, so clearing never hides one that is still waiting.
+- The dot comes back only when a session asks again or finishes. Sessions that finished before the controller started do not count.
 - A scheduled task that finished several times is one row.
 - Everything is read-only. Claude's status comes from `claude agents --json`, and titles come from the desktop app's own records. Codex comes from its local database and session files. Those files are not a public format, so an app update could change them.
 - Codex does not save approval requests anywhere this can read, so a Codex session waiting for approval shows as working, and drops off after 30 minutes without activity.
 - ChatGPT chats that run in the cloud are not included.
+
+## Color schemes
+
+Choose Auto, Light, or Dark in Settings. Auto follows the Mac, and changes a second or two after it does. Each mode remembers its own scheme.
+
+| Scheme | Mode | For |
+|---|---|---|
+| Harbor (default) | Dark | Most rooms. The widest gap between "selected" and "needs you" among the dark schemes. |
+| Lamplight | Dark | The original green |
+| Night | Dark | Dark rooms. Black, with dim, warm text. |
+| Paper (default) | Light | Bright rooms |
+
+`npm run test:unit` checks every scheme. Text must meet a contrast of 4.5 to 1, and 7 to 1 for main text. The colors for selected, needs you, Claude, and Codex must also stay apart for normal vision and three kinds of color blindness. To add a scheme, add it to `web/themes.css`, `THEMES` in `lib/controller.mjs`, and the settings section of `web/index.html`.
 
 ## Spotify
 
@@ -71,7 +97,7 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 
 | Command | Covers |
 |---|---|
-| `npm run test:unit` | Controller logic, session rules, Spotify sign-in and errors, request security, and USB link |
+| `npm run test:unit` | Controller logic, session rules, color schemes, Spotify sign-in and errors, request security, and USB link |
 | `npm run test:native` | Which call-window labels may be pressed. "End for all" and "Mute all" must never match. |
 | `npm run test:e2e` | The real page and server in Chrome, with fake hardware. Set `CHROME` if Chrome is not in Applications. |
 

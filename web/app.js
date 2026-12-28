@@ -1,7 +1,7 @@
 // Written for the Car Thing's Chromium 69: no optional chaining or nullish operators here.
 (function () {
   var key = location.hash.slice(1), $ = function (id) { return document.getElementById(id); }, all = function (q) { return [].slice.call(document.querySelectorAll(q)); };
-  var tabs = ['sessions', 'calls', 'music', 'desk'], tab = 'sessions', desk = 'light', pick = null, sel = { id: null, at: 0 }, known = null, alertId = null, alertTimer, touched = 0, rowsDrawn = '', s = null, noteTimer, leaveTimer, dragging = null;
+  var SCREENS = ['sessions', 'calls', 'music', 'light', 'camera', 'settings'], at = 'sessions', trail = [], desk = 'light', pick = null, themeTimer, themeUntil = 0, sel = { id: null, at: 0 }, known = null, alertId = null, alertTimer, touched = 0, rowsDrawn = '', s = null, noteTimer, leaveTimer, dragging = null;
   var TICKS = 33, lines = [];
   for (var i = 0; i < TICKS; i++) { // filled from the bottom up, the way the knob's left edge travels when turned clockwise
     var a = (Math.PI / 180) * (180 - 62 + (124 * i) / (TICKS - 1)), l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -22,13 +22,44 @@
     for (var i = 0; i < TICKS; i++) lines[i].setAttribute('class', i < lit ? 'lit' : '');
     text('value', value); text('what', what); text('press', press); cls('dial', look || '');
   }
-  function screen() { return tab === 'desk' ? desk : tab; }
-  function show(t) {
-    if (t === 'desk' && tab === 'desk' && !pick) desk = desk === 'light' ? 'camera' : 'light'; // the same button again switches between the two
-    tab = t; pick = null; if (t === 'sessions') { sel = { id: null, at: 0 }; hideAlert(); }
-    all('[data-tab]').forEach(function (b) { b.className = b.dataset.tab === t ? 'on' : ''; }); act({ do: 'screen', name: screen() }); draw();
+  // moving between screens. The trail remembers where you came from, for the back button.
+  function open(name) { at = name; pick = null; if (name === 'light' || name === 'camera') desk = name; if (name === 'sessions') { sel = { id: null, at: 0 }; hideAlert(); } act({ do: 'screen', name: name }); draw(); }
+  function go(name) { if (name !== at) { trail.push(at); if (trail.length > 20) trail.shift(); } open(name); }
+  function goDesk() { var here = at === 'light' || at === 'camera'; go(here && !pick ? (at === 'light' ? 'camera' : 'light') : desk); } // the same button again switches between the two
+  function back() { if (pick) { pick = null; draw(); } else open(trail.length ? trail.pop() : 'sessions'); }
+  function button(n) { if (n === 0 && s && (fresh('waiting') || fresh('finished'))) { act({ do: 'clear' }); hideAlert(); } if (n === 3) goDesk(); else go(['sessions', 'calls', 'music'][n]); }
+  // The fifth top button does what the label under it says. Right after a call starts or ends it changes job, so a press
+  // meant for the old one is ignored. Otherwise reaching for Settings could unmute you.
+  var cornerJob = null, cornerChanged = 0;
+  function watchCorner() { var job = call() ? 'mic' : 'settings'; if (cornerJob && job !== cornerJob) cornerChanged = Date.now(); cornerJob = job; }
+  function corner() {
+    if (Date.now() - cornerChanged < 1000) return note(cornerJob === 'mic' ? 'That button is your mic now.' : 'That button is Settings now.');
+    if (call()) mic(); else go('settings');
   }
+  // color scheme: painted here at once, saved a moment later
+  function themes() { return all('#schemes button').map(function (b) { return b.dataset.theme; }); }
+  function paint(t) { document.documentElement.dataset.theme = t; themeUntil = Date.now() + 1200; setTimeout(draw, 1250); clearTimeout(themeTimer); themeTimer = setTimeout(function () { act({ do: 'setting', name: 'theme', value: t }); }, 200); draw(); }
   function slider(id, c, name) { var on = has(c); $(id).disabled = !on; if (on && dragging !== id) { $(id).min = c.min; $(id).max = c.max; $(id).value = c.value; } text(id + 'name', on ? name : name + ' is not available'); }
+
+  // Scrolling a list by finger. The browser does the moving. This only keeps updates from pulling the list away while a finger is on it.
+  var finger = false, settleAt = 0, laterTimer;
+  function scrolling() { return finger || Date.now() < settleAt; }
+  function later() { clearTimeout(laterTimer); laterTimer = setTimeout(draw, 350); }
+  ['rows', 'choices'].forEach(function (id) {
+    var box = $(id); box.addEventListener('touchstart', function () { finger = true; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(function (n) { box.addEventListener(n, function () { finger = false; settleAt = Date.now() + 300; later(); }, { passive: true }); });
+    box.addEventListener('scroll', function () { if (scrolling()) { settleAt = Date.now() + 300; touched = Date.now(); if (id === 'rows') sel.picked = true; later(); } }, { passive: true });
+  });
+  // Redraws a list where it was, and moves it only when the selection moved.
+  function fill(box, items, on, follow) {
+    var top = box.scrollTop; box.textContent = ''; items.forEach(function (b) { box.appendChild(b); }); box.scrollTop = top; if (follow && items[on]) items[on].scrollIntoView({ block: 'nearest' });
+  }
+  // The next row for a knob turn. If a finger scrolled the selection out of sight, start from what is on screen.
+  function step(box, from, n) {
+    var k = box.children, v = box.getBoundingClientRect(), seen = [], here = false;
+    for (var i = 0; i < k.length; i++) { var r = k[i].getBoundingClientRect(), full = r.top >= v.top - 2 && r.bottom <= v.bottom + 2; if (full) seen.push(i); if (i === from && r.bottom > v.top + 10 && r.top < v.bottom - 10) here = true; }
+    return here || !seen.length ? from + n : n > 0 ? seen[0] : seen[seen.length - 1];
+  }
 
   // choosing a microphone or camera
   var KINDS = {
@@ -50,12 +81,12 @@
   function drawPicker() {
     var list = choices(), k = KINDS[pick.kind]; pick.at = Math.max(0, Math.min(list.length - 1, pick.at)); text('pickname', list.length ? k.title : pick.loading ? 'Loading' : k.none);
     var sig = JSON.stringify([list, pick.at]);
-    if (sig !== pick.drawn) {
-      pick.drawn = sig; $('choices').textContent = '';
-      list.forEach(function (d, i) {
+    if (sig !== pick.drawn && !scrolling()) {
+      pick.drawn = sig; var moved = pick.shown !== pick.at; pick.shown = pick.at;
+      fill($('choices'), list.map(function (d, i) {
         var b = document.createElement('button'), n = document.createElement('b'), u = document.createElement('small'); n.textContent = d.name; u.textContent = d.current ? 'In use' : '';
-        b.appendChild(n); b.appendChild(u); b.className = i === pick.at ? 'on' : ''; b.onclick = function () { choose(i); }; $('choices').appendChild(b); if (i === pick.at) b.scrollIntoView({ block: 'nearest' });
-      });
+        b.appendChild(n); b.appendChild(u); b.className = i === pick.at ? 'on' : ''; b.onclick = function () { choose(i); }; return b;
+      }), pick.at, moved);
     }
     dial(list.length ? (pick.at + 1) / list.length : null, list.length ? String(pick.at + 1) : '--', 'of ' + list.length, list.length ? 'Press to select' : '');
   }
@@ -63,6 +94,7 @@
 
   // sessions: the list, and an alert on other screens when a new one needs you
   function count(st) { return s.sessions.filter(function (x) { return x.status === st; }).length; }
+  function fresh(st) { return s.sessions.filter(function (x) { return x.fresh && x.status === st; }).length; }
   function openSession(id) {
     var x = s.sessions.filter(function (x) { return x.id === id; })[0]; if (!x) return;
     act({ do: 'session', id: id }, 'Could not open that session.').then(function (ok) { if (ok) note('Opened in ' + x.app + ' on your Mac.'); });
@@ -70,31 +102,37 @@
   function select(at) { var l = s.sessions; sel.at = Math.max(0, Math.min(l.length - 1, at)); sel.id = l.length ? l[sel.at].id : null; }
   function drawSessions() {
     var l = s.sessions, found = -1; l.forEach(function (x, i) { if (x.id === sel.id) found = i; });
-    select(found >= 0 && Date.now() - touched < 15000 ? found : sel.id && Date.now() - touched < 15000 ? sel.at : 0); // follow your pick while you use it, else stay on the most urgent
-    $('clear').style.display = l.length ? 'none' : 'block'; $('rows').style.display = l.length ? '' : 'none';
-    var sig = JSON.stringify([l, sel.at]); if (sig === rowsDrawn) return; rowsDrawn = sig; $('rows').textContent = '';
-    l.forEach(function (x, i) {
+    var urgent = 0; l.some(function (x, i) { if (x.status === 'waiting') urgent = i; return x.status === 'waiting'; });
+    var using = sel.picked && Date.now() - touched < 15000; select(using ? (found >= 0 ? found : sel.at) : urgent); // follow your pick while you use it, else sit on whatever needs you, so a press opens it
+    $('clear').style.display = l.length ? 'none' : 'block'; $('rows').style.display = $('sorts').style.display = l.length ? '' : 'none';
+    var sig = JSON.stringify([l, sel.at]); if (sig === rowsDrawn || scrolling()) return; rowsDrawn = sig;
+    var moved = !using || sel.shown !== sel.id; sel.shown = sel.id;
+    fill($('rows'), l.map(function (x, i) {
       var b = document.createElement('button'), t = document.createElement('b'), w = document.createElement('small'), a = document.createElement('i');
-      t.textContent = x.title; w.textContent = x.reason + ', ' + x.ago + (x.earlier ? ', and ' + x.earlier + ' earlier' : ''); a.textContent = x.app;
-      b.appendChild(t); b.appendChild(w); b.appendChild(a); b.className = x.status + (i === sel.at ? ' on' : ''); b.onclick = function () { openSession(x.id); }; $('rows').appendChild(b);
-      if (i === sel.at) b.scrollIntoView({ block: 'nearest' });
-    });
+      t.textContent = x.title; w.textContent = x.reason + ', ' + x.ago + (x.earlier ? ', and ' + x.earlier + ' earlier' : ''); a.textContent = x.app; a.className = 'app ' + x.app.toLowerCase();
+      b.appendChild(t); b.appendChild(w); b.appendChild(a); b.className = x.status + (i === sel.at ? ' on' : ''); b.onclick = function () { openSession(x.id); }; return b;
+    }), sel.at, moved);
   }
   function hideAlert() { alertId = null; clearTimeout(alertTimer); cls('alert', ''); }
   function watchSessions() {
-    var now = {}, fresh = null; s.sessions.forEach(function (x) { if (x.status === 'working') return; now[x.id] = x.status; if (known && known[x.id] !== x.status && !fresh) fresh = x; });
+    var now = {}, news = null; s.sessions.forEach(function (x) { if (x.status !== 'waiting' || !x.fresh) return; now[x.id] = true; if (known && !known[x.id] && !news) news = x; }); // only urgent ones interrupt
     known = now; if (alertId && !now[alertId]) hideAlert();
-    if (!fresh || tab === 'sessions') return;
-    alertId = fresh.id; text('alerttitle', fresh.title); text('alertwhy', fresh.app + ': ' + fresh.reason.toLowerCase() + '. Tap to open.'); cls('alert', 'on');
+    if (!news || at === 'sessions') return;
+    alertId = news.id; text('alerttitle', news.title); text('alertwhy', news.reason + '. Tap to open.'); text('alertapp', news.app); cls('alertapp', 'app ' + news.app.toLowerCase()); cls('alert', 'on');
     clearTimeout(alertTimer); alertTimer = setTimeout(hideAlert, 12000);
   }
 
   function draw() {
     if (!s) return;
-    ['sessions', 'calls', 'music', 'light', 'camera', 'picker'].forEach(function (n) { cls(n, n === (pick ? 'picker' : screen()) ? 'on' : ''); });
-    var need = count('waiting'); text('badge', need ? String(need) : ''); cls('badge', need ? 'on' : ''); drawSessions();
+    if (Date.now() > themeUntil && document.documentElement.dataset.theme !== s.theme) document.documentElement.dataset.theme = s.theme;
+    all('[data-mode]').forEach(function (b) { b.className = b.dataset.mode === s.settings.mode ? 'on' : ''; });
+    SCREENS.concat('picker').forEach(function (n) { cls(n, n === (pick ? 'picker' : at) ? 'on' : ''); });
+    all('[data-tab]').forEach(function (b) { b.className = b.dataset.tab === (at === 'light' || at === 'camera' ? 'desk' : at) ? 'on' : ''; });
+    all('[data-sort]').forEach(function (b) { b.className = b.dataset.sort === s.settings.sort ? 'on' : ''; }); all('#schemes button').forEach(function (b) { b.className = b.dataset.theme === document.documentElement.dataset.theme ? 'on' : ''; });
+    cls('back', pick || trail.length || at !== 'sessions' ? 'on' : '');
+    var need = count('waiting'); var urgentNew = fresh('waiting'), doneNew = fresh('finished'); text('dot', urgentNew || doneNew ? String(urgentNew || doneNew) : ''); cls('dot', urgentNew ? 'urgent' : doneNew ? 'done' : ''); drawSessions();
     var c = call(), wait = s.pending || {}, micwait = c && wait.mic ? (c.muted ? 'Unmuting' : 'Muting') : '', o = s.output, l = s.litra, m = s.media, cam = s.camera;
-    text('micflag', c ? micwait || (c.muted ? 'Mic muted' : 'Mic live') : ''); cls('micflag', c && !micwait ? (c.muted ? 'muted' : 'live') : '');
+    text('corner', c ? micwait || (c.muted ? 'Mic muted' : 'Mic live') : 'Settings'); cls('corner', c ? (micwait ? '' : c.muted ? 'muted' : 'live') : at === 'settings' ? 'on' : '');
     // calls
     text('callname', c ? (c === s.zoom ? 'Zoom call' : 'Teams call') : 'No call right now');
     $('incall').style.display = c ? '' : 'none'; $('nocall').style.display = c ? 'none' : '';
@@ -124,11 +162,12 @@
     slider('cambright', cam.brightness, 'Picture brightness'); slider('camcontrast', cam.contrast, 'Contrast');
     if (pick) return drawPicker();
     // dial follows the open screen
-    if (tab === 'sessions') { var done = count('finished'); return dial(need || done ? 1 : 0, String(need || done), need ? (need === 1 ? 'needs you' : 'need you') : done ? 'finished' : 'All clear', s.sessions.length ? 'Press to open' : '', need ? 'alert' : 'idle'); }
-    if (screen() === 'light') { var b = l.connected ? (l.brightness - 20) / 230 : null; return dial(b, b === null ? '--' : String(Math.round(b * 100)), 'Brightness', l.on ? 'Press for off' : 'Press for on', l.on ? '' : 'idle'); }
-    if (screen() === 'camera') { var z = has(cam.zoom) ? cam.zoom : null; return dial(z ? (z.value - z.min) / (z.max - z.min) : null, z ? (z.value / 100).toFixed(1) + 'x' : '--', 'Zoom', 'Press for 1.0x'); }
-    var away = tab === 'music' && t && playing && sp.device && !sp.device.computer, v = away ? sp.device.volume : o.volume, hush = !away && o.muted; // music on another speaker: the knob controls that speaker
-    dial(v === undefined || v === null ? null : v / 100, v === undefined || v === null ? '--' : String(v), hush ? 'Speakers muted' : away ? 'Spotify volume' : 'Volume', tab === 'calls' ? (c ? (c.muted ? 'Press to unmute' : 'Press to mute mic') : '') : playing ? 'Press to pause' : 'Press to play', hush ? 'idle' : '');
+    if (at === 'settings') { var all4 = themes(), n4 = all4.indexOf(document.documentElement.dataset.theme) + 1; return dial(n4 / all4.length, String(n4), 'of ' + all4.length, 'Press when done'); }
+    if (at === 'sessions') { var done = count('finished'); return dial(need || done ? 1 : 0, String(need || done), need ? (need === 1 ? 'needs you' : 'need you') : done ? 'finished' : 'All clear', s.sessions.length ? 'Press to open' : '', need ? 'alert' : 'idle'); }
+    if (at === 'light') { var b = l.connected ? (l.brightness - 20) / 230 : null; return dial(b, b === null ? '--' : String(Math.round(b * 100)), 'Brightness', l.on ? 'Press for off' : 'Press for on', l.on ? '' : 'idle'); }
+    if (at === 'camera') { var z = has(cam.zoom) ? cam.zoom : null; return dial(z ? (z.value - z.min) / (z.max - z.min) : null, z ? (z.value / 100).toFixed(1) + 'x' : '--', 'Zoom', 'Press for 1.0x'); }
+    var away = at === 'music' && t && playing && sp.device && !sp.device.computer, v = away ? sp.device.volume : o.volume, hush = !away && o.muted; // music on another speaker: the knob controls that speaker
+    dial(v === undefined || v === null ? null : v / 100, v === undefined || v === null ? '--' : String(v), hush ? 'Speakers muted' : away ? 'Spotify volume' : 'Volume', at === 'calls' ? (c ? (c.muted ? 'Press to unmute' : 'Press to mute mic') : '') : playing ? 'Press to pause' : 'Press to play', hush ? 'idle' : '');
   }
 
   var CALLFAIL = 'The call app did not confirm that. Check the call window.';
@@ -136,31 +175,37 @@
   function press() {
     if (!s) return;
     if (pick) return choose(pick.at);
-    if (tab === 'sessions') { if (sel.id) openSession(sel.id); } else if (tab === 'calls') mic(); else if (tab === 'music') act({ do: 'media', key: 'play' });
-    else if (screen() === 'light') act({ do: 'light', on: !s.litra.on }, 'The light did not respond.'); else act({ do: 'camera', name: 'zoom', value: 100 }, 'The webcam did not respond.');
+    if (at === 'settings') back(); else if (at === 'sessions') { if (sel.id) openSession(sel.id); } else if (at === 'calls') mic(); else if (at === 'music') act({ do: 'media', key: 'play' });
+    else if (at === 'light') act({ do: 'light', on: !s.litra.on }, 'The light did not respond.'); else act({ do: 'camera', name: 'zoom', value: 100 }, 'The webcam did not respond.');
   }
   // knob turns arrive in bursts, so add them up and send at most one change every 60 ms
   var turned = 0, turnTimer = null;
   function turn(n) {
-    if (pick) { pick.at += n; return drawPicker(); }
-    if (tab === 'sessions') { if (s) { select(sel.at + n); drawSessions(); } return; }
+    finger = false; settleAt = 0; // the knob takes over from a finger at once
+    if (pick) { pick.at = step($('choices'), pick.at, n); return drawPicker(); }
+    if (at === 'sessions') { if (s) { select(step($('rows'), sel.at, n)); sel.picked = true; drawSessions(); } return; }
+    if (at === 'settings') { var t4 = themes(), i4 = t4.indexOf(document.documentElement.dataset.theme) + n; if (t4[i4]) paint(t4[i4]); return; }
     turned += n; if (turnTimer) return;
     turnTimer = setTimeout(function () { var t = turned; turned = 0; turnTimer = null; if (!t) return;
-      if (screen() === 'light') act({ do: 'light', step: t * 8 }, 'The light did not respond.'); else if (screen() === 'camera') act({ do: 'camera', name: 'zoom', step: t * 10 }, 'The webcam did not respond.');
+      if (at === 'light') act({ do: 'light', step: t * 8 }, 'The light did not respond.'); else if (at === 'camera') act({ do: 'camera', name: 'zoom', step: t * 10 }, 'The webcam did not respond.');
       else act({ do: 'volume', step: t * 2 }, 'This speaker has no volume control.'); }, 60);
   }
   addEventListener('wheel', function (e) { e.preventDefault(); var d = e.deltaX || e.deltaY; if (d) turn(d > 0 ? 1 : -1); }, { passive: false });
   addEventListener('keydown', function (e) {
     if (e.repeat) return; var n = '1234'.indexOf(e.key);
-    if (e.key && n >= 0) show(tabs[n]); else if (e.key === 'm' || e.key === 'M') mic(); else if (e.key === 'Enter') press(); else if (e.key === 'Escape') { if (pick) { pick = null; draw(); } else show('sessions'); } else return;
+    if (e.key && n >= 0) button(n); else if (e.key === 'm' || e.key === 'M') { if (s) corner(); } else if (e.key === 'Enter') press(); else if (e.key === 'Escape') back(); else return;
     e.preventDefault();
   });
   // any use counts as activity; after two quiet minutes outside a call, go back to sessions
   ['keydown', 'wheel', 'mousedown', 'touchstart'].forEach(function (n) { addEventListener(n, function () { touched = Date.now(); }, { capture: true, passive: true }); });
-  setInterval(function () { if (s && tab !== 'sessions' && !call() && Date.now() - touched > 120000) show('sessions'); }, 5000);
+  setInterval(function () { if (s && at !== 'sessions' && !call() && Date.now() - touched > 120000) { trail = []; open('sessions'); } }, 5000);
   addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  all('[data-tab]').forEach(function (b) { b.onclick = function () { show(b.dataset.tab); }; });
-  all('[data-desk]').forEach(function (b) { b.onclick = function () { desk = b.dataset.desk; act({ do: 'screen', name: desk }); draw(); }; });
+  all('[data-tab]').forEach(function (b) { b.onclick = function () { button(['sessions', 'calls', 'music', 'desk'].indexOf(b.dataset.tab)); }; });
+  $('corner').onclick = function () { if (s) corner(); }; $('back').onclick = back;
+  all('[data-mode]').forEach(function (b) { b.onclick = function () { themeUntil = 0; clearTimeout(themeTimer); act({ do: 'setting', name: 'mode', value: b.dataset.mode }); }; });
+  all('[data-sort]').forEach(function (b) { b.onclick = function () { sel = { id: null, at: 0 }; touched = 0; act({ do: 'setting', name: 'sort', value: b.dataset.sort }); }; });
+  all('#schemes button').forEach(function (b) { b.onclick = function () { paint(b.dataset.theme); }; });
+  all('[data-desk]').forEach(function (b) { b.onclick = function () { go(b.dataset.desk); }; });
   $('alert').onclick = function () { var id = alertId; hideAlert(); if (id) openSession(id); };
   $('like').onclick = function () { act({ do: 'spotify', what: 'like' }); };
   $('connect').onclick = function () { act({ do: 'spotify', what: 'connect' }).then(function (ok) { if (ok) note('Finish connecting Spotify on your Mac.'); }); };
@@ -180,7 +225,7 @@
     el.onchange = function () { setTimeout(function () { dragging = null; }, 600); };
   });
   var es = new EventSource('/events?k=' + encodeURIComponent(key));
-  es.onmessage = function (e) { s = JSON.parse(e.data); watchSessions(); draw(); };
+  es.onmessage = function (e) { s = JSON.parse(e.data); watchSessions(); watchCorner(); draw(); };
   es.onerror = function () { note('Waiting for the Mac.'); };
-  show('sessions');
+  open('sessions');
 })();

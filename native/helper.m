@@ -366,12 +366,20 @@ static BOOL useMicrophone(NSString *uid) { // changes the Mac's microphone, then
   return zoomPick(@"^audio options$", @"^select a microphone$", @"^same as system \\(") && waitFor(2.5, on);
 }
 
+#pragma mark - Light or dark
+
+static BOOL macIsDark(void) { // also right when the Mac switches by itself at sunset
+  CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+  id v = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleInterfaceStyle"), kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+  return [v isKindOfClass:NSString.class] && [v caseInsensitiveCompare:@"Dark"] == NSOrderedSame;
+}
+
 #pragma mark - Command loop
 
 static id handle(NSDictionary *q) {
   NSString *c = q[@"cmd"]; int v = [q[@"value"] intValue];
   if ([c isEqual:@"status"]) return @{ @"output": audioState(NO), @"input": audioState(YES), @"litra": litraState(),
-    @"front": NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier ?: @"" };
+    @"dark": macIsDark() ? @YES : @NO, @"front": NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier ?: @"" };
   if ([c isEqual:@"camera"]) return camState();
   if ([c isEqual:@"volume"]) return @(setVolume(NO, v));
   if ([c isEqual:@"mute"]) return @(setMute(NO, v));

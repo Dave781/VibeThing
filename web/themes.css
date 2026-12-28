@@ -1,0 +1,23 @@
+/* Color schemes. test/unit/themes.test.mjs checks every one for contrast, and that "selected", "needs you",
+   Claude, and Codex stay easy to tell apart, including with color blindness.
+   ground, panel, press: surfaces. text, quiet: words. accent: selected. alert: needs you, or muted. strong: the one thing that leads. */
+:root, [data-theme=harbor] {
+  --ground: #10192a; --panel: #20304a; --press: #2d4264; --text: #f3f1ea; --quiet: #a9b8cf;
+  --accent: #8fc7ff; --on-accent: #0d1626; --alert: #ff9457; --on-alert: #1d0f06; --strong: #f3f1ea; --on-strong: #10192a;
+  --claude: #d3a6ff; --codex: #7fdcb0; --on-app: #10192a;
+}
+[data-theme=lamplight] {
+  --ground: #12302b; --panel: #1c433b; --press: #2d6459; --text: #f5f0e1; --quiet: #b3cbc0;
+  --accent: #f0cd7c; --on-accent: #10231f; --alert: #eb8e9e; --on-alert: #2a0a14; --strong: #f5f0e1; --on-strong: #10231f;
+  --claude: #b27aff; --codex: #acf6cb; --on-app: #10231f;
+}
+[data-theme=night] {
+  --ground: #000000; --panel: #1d1613; --press: #33271f; --text: #e6c8a8; --quiet: #ab9079;
+  --accent: #8f7358; --on-accent: #000000; --alert: #ff884d; --on-alert: #120500; --strong: #c9ab8a; --on-strong: #120b06;
+  --claude: #a35cd6; --codex: #79d8b0; --on-app: #0d0806;
+}
+[data-theme=paper] {
+  --ground: #e9edf2; --panel: #d5dde7; --press: #bfcad8; --text: #14202e; --quiet: #43536a;
+  --accent: #1f5fae; --on-accent: #ffffff; --alert: #b81800; --on-alert: #ffffff; --strong: #14202e; --on-strong: #f5f7fa;
+  --claude: #a60bda; --codex: #0c6e56; --on-app: #ffffff;
+}
