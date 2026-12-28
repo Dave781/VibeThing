@@ -19,13 +19,15 @@ The Car Thing only shows a page. Everything runs on the Mac and reaches the devi
 1. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
 2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as the original DeskThing by Riprod, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`.
 3. Install the Mac app: `npm run install-app`. It puts DeskThing in Applications, opens it, and sets it to start when you log in.
-4. Allow DeskThing in two places in System Settings, Privacy & Security: Accessibility, for the call buttons and media keys, and Calendars, for meeting alerts.
+4. Allow DeskThing in two places in System Settings, Privacy & Security:
+   - **Calendars**, for meeting alerts.
+   - **System & App Protection Override**, for the call buttons. Choose Zoom and Teams, and set each to Always. Before macOS 27.3 it was one switch for every app, called Accessibility in older versions. Play and pause, and noticing when you close an alert on the Mac, use the same permission and may need more than those two apps.
 5. To choose which calendar alerts you, see [Meeting alerts](#meeting-alerts).
 
 The app starts the controller again if it crashes. To stop it, click its icon in the menu bar and choose Quit. The Car Thing goes back to its standby page. To stop it starting at login, turn it off in System Settings, General, Login Items. Its log is `~/Library/Logs/DeskThing.log`, new each time the app starts.
 
 - Keep this folder: the app runs the code in it. After changing the code, quit the app and open it again.
-- Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for Accessibility and Calendars again. If DeskThing is already on in those lists but does not work, turn it off and on.
+- Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for both permissions again. If DeskThing is already on in those lists but does not work, turn it off and on.
 - Force Quit leaves the controller running behind the app. Use Quit.
 - To run it in a terminal instead, use `npm run build` once, then `npm start`.
 
@@ -103,7 +105,7 @@ An alert comes up ten minutes before a meeting, on whatever screen you are on. W
 - Meetings come from the calendars in the Mac's Calendar app. For a Google calendar, add the account in System Settings, Internet Accounts, and turn on Calendars.
 - To be alerted by one calendar only, set `calendar` in `config.json` to its name. For a Google account's main calendar, that is the email address.
 - A calendar entry with nobody else invited and no call link shows here only when the Mac alerts you to it.
-- Alerts the Mac shows from Calendar, or from Google Calendar in a browser, appear here as well, even for a calendar DeskThing cannot read. To see them and to notice when you close one, it needs Accessibility. Every other notification is ignored, and its text goes nowhere.
+- Alerts the Mac shows from Calendar, or from Google Calendar in a browser, appear here as well, even for a calendar DeskThing cannot read. It only reads them, and never closes one on the Mac. Reading them uses the same permission as the call buttons. Every other notification is ignored, and its text goes nowhere.
 
 ## Color schemes
 

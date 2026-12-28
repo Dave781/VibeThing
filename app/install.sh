@@ -12,4 +12,4 @@ pkill -f "$APP/Contents/MacOS/controller" || true # quits a running copy, which 
 while pgrep -f "$APP/Contents/MacOS/controller" >/dev/null; do sleep 0.2; done
 rm -rf "$APP"; mv "bin/DeskThing.app" "$APP"
 open "$APP" --args --start-at-login
-echo "DeskThing is running and starts at login. If the Mac asks, allow Accessibility for the call buttons and Calendars for meeting alerts."
+echo "DeskThing is running and starts at login. In System Settings, Privacy & Security, allow System & App Protection Override for the call buttons and Calendars for meeting alerts."
