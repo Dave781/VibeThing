@@ -8,9 +8,11 @@
   "scripts": {
     "build": "./build.sh",
     "start": "node --no-warnings server.mjs",
-    "test": "npm run test:unit && npm run test:native && npm run test:e2e",
+    "install-app": "app/install.sh",
+    "test": "npm run test:unit && npm run test:native && npm run test:app && npm run test:e2e",
     "test:unit": "node --test 'test/unit/*.test.mjs'",
     "test:native": "test/native/run.sh",
+    "test:app": "node --test test/app/app.test.mjs",
     "test:e2e": "node --test 'test/e2e/*.test.mjs'"
   }
 }
