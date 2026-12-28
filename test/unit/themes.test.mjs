@@ -23,7 +23,7 @@ function seen(hex, matrix) { // OKLab, after simulating the vision
 const apart = (a, b, matrix) => Math.hypot(...seen(a, matrix).map((x, i) => x - seen(b, matrix)[i]));
 
 test('the schemes in the file, the settings screen, and the controller are the same', () => {
-  const names = Object.keys(THEMES); assert.deepEqual(Object.keys(schemes), names); assert.deepEqual([...web('index.html').matchAll(/data-theme="(\w+)"/g)].map(m => m[1]), names); assert.deepEqual([DEFAULTS.light, DEFAULTS.dark], names.slice(0, 2), 'the matching pair is first, and the default');
+  const names = Object.keys(THEMES); assert.deepEqual(Object.keys(schemes), names); assert.deepEqual([...web('index.html').matchAll(/data-theme="(\w+)"/g)].map(m => m[1]), names); assert.deepEqual([DEFAULTS.light, DEFAULTS.dark], ['violet', 'violetdark'], 'a matching pair is the default'); for (const n of names.filter(n => THEMES[n] === 'light')) assert.equal(THEMES[n + 'dark'], 'dark', n + ' has a dark half');
   for (const [name, s] of Object.entries(schemes)) assert.equal(luminance(s.ground) > .5 ? 'light' : 'dark', THEMES[name], name + ' is filed under the right mode');
   for (const [name, s] of Object.entries(schemes)) assert.deepEqual(Object.keys(s), Object.keys(schemes.harbor), name + ' defines every color');
 });
@@ -44,5 +44,6 @@ for (const [name, s] of Object.entries(schemes)) {
     for (const [kind, m] of Object.entries(VISION)) assert.ok(apart(s.claude, s.codex, m) >= .04, `${kind}: ${apart(s.claude, s.codex, m).toFixed(3)}`); assert.ok(apart(s.claude, s.codex, VISION.normal) < .1);
     for (const app of ['claude', 'codex']) assert.ok(Math.hypot(...seen(s[app], VISION.normal).slice(1)) < .08, app); const [r, g, b] = linear(s.codex); assert.ok(g < Math.max(r, b));
   });
+  test(`${name}: a button that is switched on does not look like Muted or Leave`, () => assert.ok(apart(s.soft, s.muted, VISION.normal) >= .2, apart(s.soft, s.muted, VISION.normal).toFixed(3)));
   test(`${name}: where you are does not look like needs you or finished`, () => { for (const status of ['need', 'done']) assert.ok(apart(s.accent, s[status], VISION.normal) >= .1, status); });
 }
