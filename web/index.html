@@ -8,24 +8,24 @@
     <div id="incall"><button id="mic" data-call="mic"></button>
       <div class="row"><button data-call="cam" id="cam"></button><button data-call="hand" id="hand"></button><button id="leave">Leave</button></div></div>
     <div id="nocall"><p id="callhelp"></p><div class="row"><button data-open="zoom">Open Zoom</button><button data-open="teams">Open Teams</button></div></div>
-    <div id="devices" class="row"><button data-pick="mic"><small>Microphone</small><b id="micname"></b></button><button data-pick="camera"><small>Camera</small><b id="cameraname"></b></button></div>
+    <div id="devices" class="row"><button data-pick="mic"><small>Microphone</small><b id="micname"></b></button><button id="pickcamera" data-pick="camera"><small>Camera</small><b id="cameraname"></b></button></div>
   </section>
   <section id="music">
     <div id="track"><div id="art"></div><div id="words"><h1 id="title"></h1><p id="artist"></p><p id="source"></p></div></div>
     <div class="row" id="transport"><button data-media="previous">Previous</button><button data-media="play" id="play"></button><button data-media="next">Next</button><button id="like"></button></div>
-    <div class="row" id="more"><button data-pick="playlist">Playlists</button><button data-pick="player">Devices</button><button id="connect"></button><button id="speaker"></button></div>
+    <div class="row" id="more"><button id="playlists" data-pick="playlist">Playlists</button><button id="players" data-pick="device">Devices</button><button id="connect">Connect Spotify</button><button id="speaker"></button></div>
   </section>
   <section id="light">
-    <div class="seg"><button data-desk="light" class="on">Light</button><button data-desk="camera">Webcam</button></div>
+    <div class="seg"><button data-desk="light">Light</button><button data-desk="camera">Webcam</button><button data-desk="settings">Settings</button></div>
     <button id="lamp"></button><label for="warmth" id="warmthname"></label><input id="warmth" type="range" min="2700" max="6500" step="100">
   </section>
   <section id="camera">
-    <div class="seg"><button data-desk="light">Light</button><button data-desk="camera" class="on">Webcam</button></div>
+    <div class="seg"><button data-desk="light">Light</button><button data-desk="camera">Webcam</button><button data-desk="settings">Settings</button></div>
     <div class="row"><button id="autofocus"></button><button id="autowhite"></button></div>
     <label for="cambright" id="cambrightname"></label><input id="cambright" type="range">
     <label for="camcontrast" id="camcontrastname"></label><input id="camcontrast" type="range">
   </section>
-  <section id="settings"><h1>Color scheme</h1><div class="seg" id="modes"><button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div>
+  <section id="settings"><div class="seg"><button data-desk="light">Light</button><button data-desk="camera">Webcam</button><button data-desk="settings">Settings</button></div><div class="seg" id="modes"><button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div>
     <div id="schemes">
       <button data-theme="harbor"><b>Harbor</b><small>Easiest to read</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
       <button data-theme="lamplight"><b>Lamplight</b><small>The original green</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
@@ -36,7 +36,7 @@
   <section id="picker"><h1 id="pickname"></h1><div id="choices"></div></section>
 </main>
 <aside id="dial"><svg viewBox="0 0 290 424" width="290" height="424"><g id="ticks"></g></svg><div id="reading"><b id="value"></b><span id="what"></span><small id="press"></small></div></aside>
-<button id="back">Back</button>
+<button id="back" aria-label="Back"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M15 4l-8 8 8 8"/></svg></button>
 <button id="alert"><b id="alerttitle"></b><small id="alertwhy"></small></button>
 <div id="note" role="status"></div>
 <script src="/app.js"></script></body></html>

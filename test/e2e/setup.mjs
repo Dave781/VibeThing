@@ -28,6 +28,8 @@ export function useController({ start = '1', spotify = false } = {}) {
   afterEach(async () => { clearInterval(timer); const errors = [...x.b.errors]; await x.b.goto('about:blank'); await x.web.close(); assert.deepEqual(errors, [], 'no errors on the page'); });
   x.refresh = async () => { await x.controller.poll.hardware(); await x.controller.poll.devices(); await x.controller.poll.calls(1); };
   x.set = async values => { await x.mac.send('test.set', { values }); await x.refresh(); };
+  x.later = ms => x.b.run(`(() => { const n = Date.now; Date.now = () => n() + ${ms}; })()`); // moves the page's clock, so tests need not wait
+  x.settled = () => x.later(1050); // past the second in which call buttons ignore presses
   x.show = async list => { x.list = list; await x.controller.poll.sessions(); };
   x.log = async cmd => (await x.mac.send('test.log')).filter(e => e.cmd === cmd);
   return x;

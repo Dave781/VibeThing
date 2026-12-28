@@ -7,9 +7,9 @@ function setup({ zoom = {}, teams = {}, confirms = true } = {}) {
   let time = 100000; const sent = [], apps = { zoom, teams }, opened = [];
   const FIELD = { mic: 'muted', cam: 'camera', hand: 'hand', leave: 'inCall' };
   const replies = {
-    status: () => ({ output: { volume: 50, muted: false }, input: {}, litra: { connected: true, on: false, brightness: 100, temperature: 4000 } }),
+    status: () => ({ output: { volume: 50, muted: false }, litra: { connected: true, on: false, brightness: 100, temperature: 4000 } }),
     devices: () => ({ mics: [{ id: 'm1', name: 'A', current: true }, { id: 'm2', name: 'B' }], cameras: [{ id: 'c1', name: 'C', current: true }] }),
-    camera: () => ({ connected: true, zoom: { value: 100, min: 100, max: 500 }, focus: { error: '0x1' } }),
+    camera: () => ({ connected: true, zoom: { value: 100, min: 100, max: 500 }, contrast: { error: '0x1' } }),
     calls: () => structuredClone({ ...apps, trusted: true }),
     call: q => { if (confirms) apps[q.app][FIELD[q.what]] = !apps[q.app][FIELD[q.what]]; return true; },
   };
@@ -54,7 +54,7 @@ test('webcam controls respect the camera limits and report ones it lacks', async
   const { c, last } = setup(); await c.run({ do: 'screen', name: 'camera' });
   await c.run({ do: 'camera', name: 'zoom', step: 30 }); assert.equal(last('camera.set').value, 130);
   await c.run({ do: 'camera', name: 'zoom', value: 9999 }); assert.equal(last('camera.set').value, 500);
-  assert.deepEqual(await c.run({ do: 'camera', name: 'focus', value: 1 }), { ok: false });
+  assert.deepEqual(await c.run({ do: 'camera', name: 'contrast', value: 1 }), { ok: false });
 });
 
 test('a call button shows as pending until the app confirms it', async () => {
@@ -106,7 +106,7 @@ test('open uses the fixed app list', async () => { const { c, opened } = setup()
 
 const DEFAULT = { mode: 'auto', dark: 'harbor', light: 'paper', sort: 'needs' };
 function withSettings(saved) { // `mac` sets what the Mac reports next
-  const seen = { dark: true }, kept = [], helper = { send: async cmd => cmd === 'status' ? { output: {}, input: {}, litra: {}, dark: seen.dark } : null };
+  const seen = { dark: true }, kept = [], helper = { send: async cmd => cmd === 'status' ? { output: {}, litra: {}, dark: seen.dark } : null };
   const c = createController({ hw: helper, calls: helper, openApp: async () => {}, saved, saveSettings: async s => kept.push({ ...s }) });
   return { c, kept, mac: async dark => { seen.dark = dark; await c.poll.hardware(); }, set: (name, value) => c.run({ do: 'setting', name, value }) };
 }

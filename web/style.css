@@ -67,11 +67,11 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px;
 #cambright { height: 58px; margin-bottom: 14px; } #camcontrast { height: 58px; } #cambright::-webkit-slider-thumb, #camcontrast::-webkit-slider-thumb { height: 58px; }
 
 /* settings: each card is painted in its own scheme */
-#modes { position: absolute; right: 0; top: -3px; width: 264px; }
-#schemes { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 16px; margin-top: 14px; }
-#schemes button { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; position: relative; height: 153px; padding: 16px 18px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 2px var(--panel); }
+#modes { margin: 10px 0 12px; }
+#schemes { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 12px; }
+#schemes button { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; position: relative; height: 126px; padding: 12px 18px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 2px var(--panel); }
 #schemes b { display: block; font-weight: normal; font-size: 28px; line-height: 34px; } #schemes small { display: block; font-size: 20px; line-height: 26px; color: var(--quiet); }
-#schemes div { display: flex; position: absolute; left: 18px; right: 18px; bottom: 18px; height: 26px; } #schemes i { flex: 1; margin-right: 6px; border-radius: 5px; } #schemes i:last-child { margin-right: 0; }
+#schemes div { display: flex; position: absolute; left: 18px; right: 18px; bottom: 14px; height: 22px; } #schemes i { flex: 1; margin-right: 6px; border-radius: 5px; } #schemes i:last-child { margin-right: 0; }
 #schemes i:nth-child(1) { background: var(--panel); } #schemes i:nth-child(2) { background: var(--accent); } #schemes i:nth-child(3) { background: var(--alert); } #schemes i:nth-child(4) { background: var(--claude); } #schemes i:nth-child(5) { background: var(--codex); }
 #schemes .on { box-shadow: inset 0 0 0 5px var(--accent); }
 
@@ -80,7 +80,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px;
 #ticks line { stroke: var(--panel); stroke-width: 7; stroke-linecap: round; } #ticks line.lit { stroke: var(--accent); } #dial.idle #ticks line.lit { stroke: var(--quiet); } #dial.alert #ticks line.lit { stroke: var(--alert); }
 #reading { position: absolute; left: 118px; right: 12px; top: 116px; text-align: center; }
 #reading b { display: block; font-size: 84px; line-height: 84px; font-weight: normal; } #reading span { display: block; } #reading small { display: block; font-size: 21px; color: var(--quiet); margin-top: 6px; }
-#back { display: none; position: absolute; right: 12px; bottom: 52px; width: 84px; height: 56px; padding: 0; font-size: 24px; } #back.on { display: block; }
+#back { display: none; position: absolute; right: 12px; bottom: 52px; width: 84px; height: 56px; padding: 0; } #back.on { display: block; } #back svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* messages */
 #note, #alert { position: absolute; left: 24px; bottom: 20px; width: 492px; border-radius: 10px; background: var(--strong); color: var(--on-strong); display: none; } #note.on, #alert.on { display: block; }

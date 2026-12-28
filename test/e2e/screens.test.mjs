@@ -20,12 +20,12 @@ test('no text is cut off or off screen', async () => {
   const clean = async name => assert.deepEqual(await x.b.run(cut), [], name);
   for (const k of ['1', '2', '3', 'm']) { await x.b.key(k); await clean('empty screen ' + k); }
   await x.show([{ id: 's', app: 'Claude', title: 'T', status: 'waiting', reason: 'Needs permission', ago: '3 min ago', at: 1, url: 'u', earlier: [] }]); await x.b.key('1'); await x.b.sees('#value', '1'); await clean('sessions');
-  await x.set({ zoom: ZOOM }); for (const k of ['2', '3', '4', '4']) { await x.b.key(k); await clean('screen ' + k); }
+  await x.set({ zoom: ZOOM }); for (const k of ['2', '3', '4', '4', '4']) { await x.b.key(k); await clean('screen ' + k); }
   await x.b.key('2'); await x.b.tap('[data-pick=camera]'); await clean('picker');
 });
 test('the Back button never touches the dial or its words', async () => {
   await x.set({ zoom: ZOOM });
-  for (const k of ['2', '3', '4', '4']) { await x.b.key(k); assert.deepEqual(await x.b.run(`(() => { const b = document.getElementById('back').getBoundingClientRect(); return [...document.querySelectorAll('#ticks line, #reading *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; }).map(e => e.id || 'tick'); })()`), [], 'screen ' + k); }
+  for (const k of ['2', '3', '4', '4', '4']) { await x.b.key(k); assert.deepEqual(await x.b.run(`(() => { const b = document.getElementById('back').getBoundingClientRect(); return [...document.querySelectorAll('#ticks line, #reading *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; }).map(e => e.id || 'tick'); })()`), [], 'screen ' + k); }
 });
 test('before Spotify is connected, the button starts it, and the setup page checks the Client ID', async () => {
   await x.b.key('3'); await x.b.tap('#connect'); await x.b.sees('#note', 'Finish connecting Spotify on your Mac.'); assert.deepEqual(x.connects, [undefined]);

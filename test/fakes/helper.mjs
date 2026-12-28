@@ -2,7 +2,7 @@
 // Extra command for tests: test.set merges values, so a test can start a call or change something "on the Mac".
 import readline from 'node:readline';
 const fresh = () => ({
-  output: { connected: true, name: 'Speakers', volume: 50, muted: false }, input: { connected: true, name: 'Desk mic', volume: 70, muted: false },
+  output: { connected: true, name: 'Speakers', volume: 50, muted: false },
   litra: { connected: true, readable: true, on: false, brightness: 100, temperature: 4000 },
   camera: { connected: true, zoom: { value: 100, min: 100, max: 500 }, autofocus: { value: 1 }, autowhite: { value: 1 }, brightness: { value: 128, min: 0, max: 255 }, contrast: { value: 128, min: 0, max: 255 } },
   devices: { mics: [{ id: 'm1', name: 'Desk mic', current: true }, { id: 'm2', name: 'Laptop mic', current: false }], cameras: [{ id: 'c1', name: 'Desk camera', current: true }, { id: 'c2', name: 'Laptop camera', current: false }] },
@@ -15,7 +15,7 @@ const FIELD = { mic: 'muted', cam: 'camera', hand: 'hand' };
 const commands = {
   'test.set': q => { s = Object.assign(q.reset ? fresh() : s, q.values); return true; },
   'test.log': () => s.log,
-  status: () => ({ output: s.output, input: s.input, litra: s.litra, dark: s.dark }),
+  status: () => ({ output: s.output, litra: s.litra, dark: s.dark }),
   devices: () => s.devices, camera: () => s.camera,
   calls: () => ({ zoom: s.zoom, teams: s.teams, trusted: s.trusted }),
   volume: q => { s.output.volume = q.value; return true; }, mute: q => { s.output.muted = !!q.value; return true; }, media: () => true,

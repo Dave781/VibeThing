@@ -8,44 +8,32 @@
 #import <IOKit/IOCFPlugIn.h>
 #import <CoreMediaIO/CMIOHardware.h>
 
+#define JS(x) ((x) ? @YES : @NO) // a real true or false in the JSON, not 1 or 0
+
 #pragma mark - Volume
 
+#define GLOBAL kAudioObjectPropertyScopeGlobal
+#define OUTPUT kAudioDevicePropertyScopeOutput
+#define VOLUME kAudioHardwareServiceDeviceProperty_VirtualMainVolume
+static AudioObjectPropertyAddress addr(AudioObjectPropertySelector sel, AudioObjectPropertyScope scope) {
+  return (AudioObjectPropertyAddress){ sel, scope, kAudioObjectPropertyElementMain };
+}
+static UInt32 audioNumber(AudioObjectID d, AudioObjectPropertySelector sel, AudioObjectPropertyScope scope) {
+  AudioObjectPropertyAddress a = addr(sel, scope); UInt32 v = 0, s = sizeof v; AudioObjectGetPropertyData(d, &a, 0, NULL, &s, &v); return v;
+}
 static AudioDeviceID defaultDevice(BOOL input) {
-  AudioObjectPropertyAddress a = { input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice,
-                                   kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
-  AudioDeviceID d = kAudioObjectUnknown; UInt32 s = sizeof d;
-  AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &s, &d);
-  return d;
+  return audioNumber(kAudioObjectSystemObject, input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice, GLOBAL);
 }
-static AudioObjectPropertyAddress volAddr(BOOL input) {
-  return (AudioObjectPropertyAddress){ kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
-    input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput, kAudioObjectPropertyElementMain };
-}
-static AudioObjectPropertyAddress muteAddr(BOOL input) {
-  return (AudioObjectPropertyAddress){ kAudioDevicePropertyMute,
-    input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput, kAudioObjectPropertyElementMain };
-}
-static NSDictionary *audioState(BOOL input) {
-  AudioDeviceID d = defaultDevice(input);
-  if (d == kAudioObjectUnknown) return @{ @"connected": @NO };
-  NSMutableDictionary *r = [@{ @"connected": @YES } mutableCopy];
-  AudioObjectPropertyAddress n = { kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
-  CFStringRef name = NULL; UInt32 s = sizeof name;
-  if (!AudioObjectGetPropertyData(d, &n, 0, NULL, &s, &name) && name) r[@"name"] = CFBridgingRelease(name);
-  Float32 v = 0; s = sizeof v; AudioObjectPropertyAddress a = volAddr(input);
-  if (AudioObjectHasProperty(d, &a) && !AudioObjectGetPropertyData(d, &a, 0, NULL, &s, &v)) r[@"volume"] = @((int)lroundf(v * 100));
-  UInt32 m = 0; s = sizeof m; a = muteAddr(input);
-  if (AudioObjectHasProperty(d, &a) && !AudioObjectGetPropertyData(d, &a, 0, NULL, &s, &m)) r[@"muted"] = m ? @YES : @NO;
+static NSDictionary *outputState(void) {
+  AudioDeviceID d = defaultDevice(NO); NSMutableDictionary *r = [NSMutableDictionary dictionary];
+  AudioObjectPropertyAddress vol = addr(VOLUME, OUTPUT), mute = addr(kAudioDevicePropertyMute, OUTPUT); Float32 v = 0; UInt32 s = sizeof v;
+  if (AudioObjectHasProperty(d, &vol) && !AudioObjectGetPropertyData(d, &vol, 0, NULL, &s, &v)) r[@"volume"] = @((int)lroundf(v * 100));
+  if (AudioObjectHasProperty(d, &mute)) r[@"muted"] = JS(audioNumber(d, kAudioDevicePropertyMute, OUTPUT));
   return r;
 }
-static BOOL setVolume(BOOL input, int pct) {
-  AudioDeviceID d = defaultDevice(input); AudioObjectPropertyAddress a = volAddr(input);
-  Float32 v = MAX(0, MIN(100, pct)) / 100.0f;
-  return AudioObjectHasProperty(d, &a) && !AudioObjectSetPropertyData(d, &a, 0, NULL, sizeof v, &v);
-}
-static BOOL setMute(BOOL input, BOOL on) {
-  AudioDeviceID d = defaultDevice(input); AudioObjectPropertyAddress a = muteAddr(input); UInt32 m = on;
-  return AudioObjectHasProperty(d, &a) && !AudioObjectSetPropertyData(d, &a, 0, NULL, sizeof m, &m);
+static BOOL setOutput(AudioObjectPropertySelector sel, const void *value) { // volume and mute are both four bytes
+  AudioDeviceID d = defaultDevice(NO); AudioObjectPropertyAddress a = addr(sel, OUTPUT);
+  return AudioObjectHasProperty(d, &a) && !AudioObjectSetPropertyData(d, &a, 0, NULL, 4, value);
 }
 
 #pragma mark - Litra Glow (HID, protocol per litra-rs 3.3.0)
@@ -85,9 +73,7 @@ static int litraAsk(uint8_t fn, BOOL wide) {
 static NSDictionary *litraState(void) {
   if (!litra()) return @{ @"connected": @NO };
   int on = litraAsk(0x01, NO), b = litraAsk(0x31, YES), t = litraAsk(0x81, YES);
-  if (on < 0) return @{ @"connected": @YES, @"readable": @NO };
-  return @{ @"connected": @YES, @"readable": @YES, @"on": on == 1 ? @YES : @NO, @"brightness": @(b), @"temperature": @(t),
-            @"minBrightness": @20, @"maxBrightness": @250, @"minTemperature": @2700, @"maxTemperature": @6500 };
+  return on < 0 ? @{ @"connected": @YES } : @{ @"connected": @YES, @"on": JS(on == 1), @"brightness": @(b), @"temperature": @(t) };
 }
 
 #pragma mark - C920 webcam (standard USB Video Class controls)
@@ -122,7 +108,7 @@ static IOReturn camReq(uint8_t req, BOOL set, int unit, int ctrl, void *buf, int
 }
 // name -> unit (0 camera terminal, 1 processing unit), selector, byte length
 static NSDictionary *camControls(void) {
-  return @{ @"zoom": @[@0, @0x0b, @2], @"autofocus": @[@0, @0x08, @1], @"focus": @[@0, @0x06, @2],
+  return @{ @"zoom": @[@0, @0x0b, @2], @"autofocus": @[@0, @0x08, @1],
             @"brightness": @[@1, @0x02, @2], @"contrast": @[@1, @0x03, @2], @"autowhite": @[@1, @0x0b, @1] };
 }
 static NSDictionary *camState(void) {
@@ -144,46 +130,51 @@ static BOOL camSet(NSString *k, int value) {
   int16_t v = value; return camReq(0x01, YES, [c[0] intValue] ? camPU : camCT, [c[1] intValue], &v, [c[2] intValue]) == kIOReturnSuccess;
 }
 
-#pragma mark - App menus (Accessibility)
-
-static id axCopy(AXUIElementRef e, CFStringRef a) { CFTypeRef v = NULL; return AXUIElementCopyAttributeValue(e, a, &v) ? nil : CFBridgingRelease(v); }
-static NSRunningApplication *appFor(NSString *bundle) { return [NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].firstObject; }
-static NSArray *menuItemsIn(NSString *bundle, NSString *only) { // [ [menuTitle, itemTitle, enabled, element], ... ]
-  NSRunningApplication *app = appFor(bundle); if (!app) return nil;
-  AXUIElementRef ax = AXUIElementCreateApplication(app.processIdentifier); AXUIElementSetMessagingTimeout(ax, 1.0);
-  id bar = axCopy(ax, kAXMenuBarAttribute); CFRelease(ax); if (!bar) return nil;
-  NSMutableArray *out = [NSMutableArray array];
-  for (id top in axCopy((__bridge AXUIElementRef)bar, kAXChildrenAttribute)) {
-    if (only && ![only isEqual:axCopy((__bridge AXUIElementRef)top, kAXTitleAttribute)]) continue;
-    for (id menu in axCopy((__bridge AXUIElementRef)top, kAXChildrenAttribute))
-      for (id it in axCopy((__bridge AXUIElementRef)menu, kAXChildrenAttribute)) {
-        NSString *t = axCopy((__bridge AXUIElementRef)it, kAXTitleAttribute); if (!t.length) continue;
-        [out addObject:@[axCopy((__bridge AXUIElementRef)top, kAXTitleAttribute) ?: @"", t, axCopy((__bridge AXUIElementRef)it, kAXEnabledAttribute) ?: @NO, it]];
-      }
-  }
-  return out;
-}
-static BOOL menuPress(NSString *bundle, NSArray *titles) {
-  for (NSArray *m in menuItemsIn(bundle, @"Meeting")) for (NSString *t in titles)
-    if ([m[1] caseInsensitiveCompare:t] == NSOrderedSame && [m[2] boolValue])
-      return AXUIElementPerformAction((__bridge AXUIElementRef)m[3], kAXPressAction) == kAXErrorSuccess;
-  return NO;
-}
-
-#pragma mark - Calls (Accessibility buttons and menus)
+#pragma mark - Reading and pressing app buttons (Accessibility)
 
 #define ZOOM @"us.zoom.xos"
 #define TEAMS @"com.microsoft.teams2"
+#define ZOOMMIC @"^(un)?mute( my)? audio$"
+#define ZOOMCAM @"^(start|stop) video$"
+#define ZOOMHAND @"^[^a-z]*(raise|lower) (my |your )?hand(,.*)?$"
+
 static BOOL matches(NSString *s, NSString *re) {
   return s && [s rangeOfString:re options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound;
 }
+static BOOL waitFor(double seconds, BOOL (^ready)(void)) {
+  for (CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + seconds; CFAbsoluteTimeGetCurrent() < end; usleep(100000)) if (ready()) return YES;
+  return ready();
+}
+static NSRunningApplication *appFor(NSString *bundle) { return [NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].firstObject; }
+static id axApp(NSString *bundle, float timeout) {
+  NSRunningApplication *app = appFor(bundle); if (!app) return nil;
+  AXUIElementRef e = AXUIElementCreateApplication(app.processIdentifier); AXUIElementSetMessagingTimeout(e, timeout); return CFBridgingRelease(e);
+}
+static id ax(id e, CFStringRef name) {
+  CFTypeRef v = NULL; return !e || AXUIElementCopyAttributeValue((__bridge AXUIElementRef)e, name, &v) ? nil : CFBridgingRelease(v);
+}
 static NSString *axLabel(id e) {
-  for (NSString *a in @[@"AXDescription", @"AXTitle"]) {
-    id v = axCopy((__bridge AXUIElementRef)e, (__bridge CFStringRef)a);
-    if ([v isKindOfClass:NSString.class] && [v length]) return v;
-  }
+  for (NSString *a in @[@"AXDescription", @"AXTitle"]) { id v = ax(e, (__bridge CFStringRef)a); if ([v isKindOfClass:NSString.class] && [v length]) return v; }
   return nil;
 }
+static BOOL press(id e) { return e && AXUIElementPerformAction((__bridge AXUIElementRef)e, kAXPressAction) == kAXErrorSuccess; }
+// Visits an app's elements, windows first, until `visit` says stop. Returns NO if time ran out first.
+static BOOL walk(NSString *bundle, double seconds, BOOL (^visit)(id e, NSString *role)) {
+  id app = axApp(bundle, 0.5); if (!app) return YES;
+  AXUIElementSetAttributeValue((__bridge AXUIElementRef)app, CFSTR("AXManualAccessibility"), kCFBooleanTrue); // asks web-based apps to publish their buttons
+  NSMutableArray *q = [NSMutableArray arrayWithArray:ax(app, kAXWindowsAttribute) ?: @[]];
+  for (id k in ax(app, kAXChildrenAttribute)) if (![q containsObject:k] && ![ax(k, kAXRoleAttribute) isEqual:@"AXMenuBar"]) [q addObject:k];
+  CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + seconds;
+  for (NSUInteger i = 0; i < q.count; i++) {
+    if (CFAbsoluteTimeGetCurrent() >= end) return NO;
+    if (visit(q[i], ax(q[i], kAXRoleAttribute) ?: @"")) return YES;
+    id kids = ax(q[i], kAXChildrenAttribute); if ([kids isKindOfClass:NSArray.class]) [q addObjectsFromArray:kids];
+  }
+  return YES;
+}
+
+#pragma mark - Teams
+
 // Only whole-label matches, so "Mute all" or "Mute conversation" can never be pressed.
 static NSString *classify(NSString *l) {
   if (matches(l, @"^(un)?mute( mic(rophone)?)?( \\(.*\\))?$")) return @"mic";
@@ -192,84 +183,70 @@ static NSString *classify(NSString *l) {
   if (matches(l, @"^leave( meeting| call)?( \\(.*\\))?$")) return @"leave";
   return nil;
 }
-static NSMutableDictionary *findButtons(NSString *bundle, double seconds) {
-  NSMutableDictionary *found = [NSMutableDictionary dictionary]; NSRunningApplication *app = appFor(bundle); if (!app) return found;
-  AXUIElementRef ax = AXUIElementCreateApplication(app.processIdentifier); AXUIElementSetMessagingTimeout(ax, 0.5);
-  AXUIElementSetAttributeValue(ax, CFSTR("AXManualAccessibility"), kCFBooleanTrue); // asks web-based apps to publish their buttons
-  NSMutableArray *queue = [NSMutableArray arrayWithArray:axCopy(ax, kAXWindowsAttribute) ?: @[]]; CFRelease(ax);
-  CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + seconds;
-  for (NSUInteger i = 0; i < queue.count && i < 12000 && CFAbsoluteTimeGetCurrent() < end; i++) {
-    id e = queue[i]; NSString *role = axCopy((__bridge AXUIElementRef)e, kAXRoleAttribute);
-    if ([@[@"AXButton", @"AXCheckBox", @"AXMenuButton", @"AXPopUpButton"] containsObject:role ?: @""]) {
-      NSString *k = classify(axLabel(e)); if (k && !found[k]) found[k] = e;
-      if (found.count == 4) break;
-    }
-    id kids = axCopy((__bridge AXUIElementRef)e, kAXChildrenAttribute); if ([kids isKindOfClass:NSArray.class]) [queue addObjectsFromArray:kids];
-  }
+static NSDictionary *findButtons(NSString *bundle, double seconds) {
+  NSMutableDictionary *found = [NSMutableDictionary dictionary]; NSArray *roles = @[@"AXButton", @"AXCheckBox", @"AXMenuButton", @"AXPopUpButton"];
+  walk(bundle, seconds, ^BOOL(id e, NSString *role) {
+    NSString *k = [roles containsObject:role] ? classify(axLabel(e)) : nil; if (k && !found[k]) found[k] = e;
+    return found.count == 4;
+  });
   return found;
 }
-static NSMutableDictionary *teamsButtons;
+static NSDictionary *teamsButtons;
 static NSDictionary *teamsState(BOOL rescan) {
   if (!appFor(TEAMS)) { teamsButtons = nil; return @{ @"running": @NO }; }
-  NSString *mic = teamsButtons[@"mic"] ? axLabel(teamsButtons[@"mic"]) : nil;
-  if (![classify(mic) isEqual:@"mic"]) { teamsButtons = rescan ? findButtons(TEAMS, 1.5) : nil; mic = teamsButtons[@"mic"] ? axLabel(teamsButtons[@"mic"]) : nil; }
-  NSMutableDictionary *r = [@{ @"running": @YES, @"inCall": mic && teamsButtons[@"leave"] ? @YES : @NO } mutableCopy]; // a Leave button is what makes it a call
-  if (mic) r[@"muted"] = matches(mic, @"^unmute") ? @YES : @NO;
-  NSString *cam = teamsButtons[@"cam"] ? axLabel(teamsButtons[@"cam"]) : nil; if (cam) r[@"camera"] = matches(cam, @"off|^stop") ? @YES : @NO;
-  NSString *hand = teamsButtons[@"hand"] ? axLabel(teamsButtons[@"hand"]) : nil; if (hand) r[@"hand"] = matches(hand, @"^lower") ? @YES : @NO;
+  if (![classify(axLabel(teamsButtons[@"mic"])) isEqual:@"mic"]) teamsButtons = rescan ? findButtons(TEAMS, 1.5) : nil;
+  NSString *mic = axLabel(teamsButtons[@"mic"]), *cam = axLabel(teamsButtons[@"cam"]), *hand = axLabel(teamsButtons[@"hand"]);
+  NSMutableDictionary *r = [@{ @"running": @YES, @"inCall": JS(mic && teamsButtons[@"leave"]) } mutableCopy]; // a Leave button is what makes it a call
+  if (mic) r[@"muted"] = JS(matches(mic, @"^unmute"));
+  if (cam) r[@"camera"] = JS(matches(cam, @"off|^stop"));
+  if (hand) r[@"hand"] = JS(matches(hand, @"^lower"));
   return r;
 }
-static BOOL press(id e) { return e && AXUIElementPerformAction((__bridge AXUIElementRef)e, kAXPressAction) == kAXErrorSuccess; }
-static id findElement(NSString *bundle, NSString *re, double seconds) { // first button whose whole label matches
-  NSRunningApplication *app = appFor(bundle); if (!app) return nil;
-  AXUIElementRef ax = AXUIElementCreateApplication(app.processIdentifier); AXUIElementSetMessagingTimeout(ax, 0.5);
-  NSMutableArray *q = [NSMutableArray arrayWithArray:axCopy(ax, kAXWindowsAttribute) ?: @[]];
-  for (id k in axCopy(ax, kAXChildrenAttribute)) if (![q containsObject:k] && ![axCopy((__bridge AXUIElementRef)k, kAXRoleAttribute) isEqual:@"AXMenuBar"]) [q addObject:k];
-  CFRelease(ax); CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + seconds;
-  for (NSUInteger i = 0; i < q.count && CFAbsoluteTimeGetCurrent() < end; i++) {
-    id e = q[i]; if ([axCopy((__bridge AXUIElementRef)e, kAXRoleAttribute) isEqual:@"AXButton"] && matches(axLabel(e), re)) return e;
-    id k = axCopy((__bridge AXUIElementRef)e, kAXChildrenAttribute); if ([k isKindOfClass:NSArray.class]) [q addObjectsFromArray:k];
-  }
+
+#pragma mark - Zoom
+
+static NSArray *zoomMenu(void) { // the items in its Meeting menu
+  for (id top in ax(ax(axApp(ZOOM, 1.0), kAXMenuBarAttribute), kAXChildrenAttribute))
+    if ([ax(top, kAXTitleAttribute) isEqual:@"Meeting"]) return ax([ax(top, kAXChildrenAttribute) firstObject], kAXChildrenAttribute);
   return nil;
 }
-#define ZOOMHAND @"^[^a-z]*(raise|lower) (my |your )?hand(,.*)?$"
+static BOOL zoomMenuPress(NSString *re) {
+  for (id it in zoomMenu()) if (matches(ax(it, kAXTitleAttribute), re) && [ax(it, kAXEnabledAttribute) boolValue]) return press(it);
+  return NO;
+}
+static id zoomButton(NSString *re, double seconds) { // first button whose whole label matches
+  __block id hit = nil; walk(ZOOM, seconds, ^BOOL(id e, NSString *role) { if ([role isEqual:@"AXButton"] && matches(axLabel(e), re)) hit = e; return hit != nil; }); return hit;
+}
+static void zoomKey(CGKeyCode key, CGEventFlags flags) {
+  for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(NULL, key, down); CGEventSetFlags(e, flags); CGEventPostToPid(appFor(ZOOM).processIdentifier, e); CFRelease(e); }
+}
 static BOOL zoomHand(void) { // Zoom keeps this inside its React menu
-  id h = findElement(ZOOM, ZOOMHAND, 1), react = nil;
-  if (!h) {
-    react = findElement(ZOOM, @"^react$", 1); if (!press(react)) return NO;
-    for (int i = 0; i < 12 && !h; i++) { usleep(100000); h = findElement(ZOOM, ZOOMHAND, 0.5); }
-    if (!h) { press(react); return NO; }
-  }
-  return press(h);
+  __block id hand = zoomButton(ZOOMHAND, 1); if (hand) return press(hand);
+  id react = zoomButton(@"^react$", 1); if (!press(react)) return NO;
+  if (waitFor(1.2, ^BOOL { return (hand = zoomButton(ZOOMHAND, 0.5)) != nil; })) return press(hand);
+  press(react); return NO;
 }
 static NSDictionary *zoomState(BOOL checkHand) {
   static BOOL handUp; // Zoom shows a "Lower hand" button while your hand is raised
   if (!appFor(ZOOM)) return @{ @"running": @NO };
   NSMutableDictionary *r = [@{ @"running": @YES, @"inCall": @NO } mutableCopy];
-  if (checkHand) handUp = findElement(ZOOM, @"^[^a-z]*lower (my |your )?hand(,.*)?$", 0.5) != nil;
-  for (NSArray *m in menuItemsIn(ZOOM, @"Meeting")) {
-    if (matches(m[1], @"^(un)?mute( my)? audio$")) { r[@"inCall"] = @YES; r[@"muted"] = matches(m[1], @"^unmute") ? @YES : @NO; }
-    if (matches(m[1], @"^(start|stop) video$")) r[@"camera"] = matches(m[1], @"^stop") ? @YES : @NO;
+  for (id it in zoomMenu()) {
+    NSString *t = ax(it, kAXTitleAttribute);
+    if (matches(t, ZOOMMIC)) { r[@"inCall"] = @YES; r[@"muted"] = JS(matches(t, @"^unmute")); }
+    if (matches(t, ZOOMCAM)) r[@"camera"] = JS(matches(t, @"^stop"));
   }
-  if (![r[@"inCall"] boolValue]) handUp = NO;
-  r[@"hand"] = handUp ? @YES : @NO;
+  if (![r[@"inCall"] boolValue]) handUp = NO; else if (checkHand) handUp = zoomButton(@"^[^a-z]*lower (my |your )?hand(,.*)?$", 0.5) != nil;
+  r[@"hand"] = JS(handUp);
   return r;
 }
 static BOOL callAction(NSString *app, NSString *what) {
-  if ([app isEqual:@"teams"]) {
-    if (!teamsButtons[what]) teamsButtons = findButtons(TEAMS, 1.5);
-    return press(teamsButtons[what]);
-  }
-  if ([what isEqual:@"mic"]) return menuPress(ZOOM, @[@"Mute audio", @"Unmute audio"]);
-  if ([what isEqual:@"cam"]) return menuPress(ZOOM, @[@"Start video", @"Stop video"]);
+  if ([app isEqual:@"teams"]) { if (!teamsButtons[what]) teamsButtons = findButtons(TEAMS, 1.5); return press(teamsButtons[what]); }
+  if ([what isEqual:@"mic"]) return zoomMenuPress(ZOOMMIC);
+  if ([what isEqual:@"cam"]) return zoomMenuPress(ZOOMCAM);
   if ([what isEqual:@"hand"]) return zoomHand();
-  if ([what isEqual:@"leave"]) { // opens Zoom's own leave prompt, then presses only "Leave", never "End for all"
-    NSRunningApplication *z = appFor(ZOOM); if (!z) return NO;
-    [z activateWithOptions:0];
-    for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(NULL, 13, down); CGEventSetFlags(e, kCGEventFlagMaskCommand); CGEventPostToPid(z.processIdentifier, e); CFRelease(e); }
-    usleep(700000); return press(findButtons(ZOOM, 1.0)[@"leave"]);
-  }
-  return NO;
+  if (![what isEqual:@"leave"] || !appFor(ZOOM)) return NO;
+  // Command-W opens Zoom's own leave prompt. Then press only "Leave", never "End for all".
+  [appFor(ZOOM) activateWithOptions:0]; zoomKey(13, kCGEventFlagMaskCommand); usleep(700000); return press(findButtons(ZOOM, 1.0)[@"leave"]);
 }
 static BOOL mediaKey(int key) { // 16 play/pause, 17 next, 18 previous
   for (int down = 1; down >= 0; down--) {
@@ -282,24 +259,19 @@ static BOOL mediaKey(int key) { // 16 play/pause, 17 next, 18 previous
 
 #pragma mark - Choosing a microphone or camera
 
-static CFTypeRef audioProp(AudioDeviceID d, AudioObjectPropertySelector sel) { // name or uid, caller releases
-  AudioObjectPropertyAddress a = { sel, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain }; CFStringRef v = NULL; UInt32 s = sizeof v;
-  return AudioObjectGetPropertyData(d, &a, 0, NULL, &s, &v) ? NULL : v;
-}
-static UInt32 audioNumber(AudioDeviceID d, AudioObjectPropertySelector sel) {
-  AudioObjectPropertyAddress a = { sel, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain }; UInt32 v = 0, s = sizeof v;
-  AudioObjectGetPropertyData(d, &a, 0, NULL, &s, &v); return v;
+static NSString *audioText(AudioDeviceID d, AudioObjectPropertySelector sel) { // name or uid
+  AudioObjectPropertyAddress a = addr(sel, GLOBAL); CFStringRef v = NULL; UInt32 s = sizeof v;
+  return AudioObjectGetPropertyData(d, &a, 0, NULL, &s, &v) ? nil : CFBridgingRelease(v);
 }
 static NSArray *microphones(void) { // leaves out the loopback devices that call apps install for themselves
-  AudioObjectPropertyAddress a = { kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+  AudioObjectPropertyAddress a = addr(kAudioHardwarePropertyDevices, GLOBAL), in = addr(kAudioDevicePropertyStreams, kAudioDevicePropertyScopeInput);
   AudioDeviceID d[64]; UInt32 size = sizeof d; if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &size, d)) return @[];
   NSMutableArray *out = [NSMutableArray array];
   for (UInt32 i = 0; i < size / sizeof *d; i++) {
-    AudioObjectPropertyAddress in = { kAudioDevicePropertyStreams, kAudioDevicePropertyScopeInput, kAudioObjectPropertyElementMain }; UInt32 n = 0;
-    AudioObjectGetPropertyDataSize(d[i], &in, 0, NULL, &n); UInt32 kind = audioNumber(d[i], kAudioDevicePropertyTransportType);
-    if (!n || kind == kAudioDeviceTransportTypeAggregate) continue;
-    NSString *uid = CFBridgingRelease(audioProp(d[i], kAudioDevicePropertyDeviceUID)), *name = CFBridgingRelease(audioProp(d[i], kAudioObjectPropertyName));
-    if (uid && name && !matches(name, @"^(ZoomAudioDevice|Microsoft Teams Audio)")) [out addObject:@{ @"id": uid, @"name": name, @"device": @(d[i]), @"current": d[i] == defaultDevice(YES) ? @YES : @NO }];
+    UInt32 n = 0; AudioObjectGetPropertyDataSize(d[i], &in, 0, NULL, &n);
+    if (!n || audioNumber(d[i], kAudioDevicePropertyTransportType, GLOBAL) == kAudioDeviceTransportTypeAggregate) continue;
+    NSString *uid = audioText(d[i], kAudioDevicePropertyDeviceUID), *name = audioText(d[i], kAudioObjectPropertyName);
+    if (uid && name && !matches(name, @"^(ZoomAudioDevice|Microsoft Teams Audio)")) [out addObject:@{ @"id": uid, @"name": name, @"device": @(d[i]), @"current": JS(d[i] == defaultDevice(YES)) }];
   }
   return out;
 }
@@ -311,44 +283,35 @@ static NSArray *cameras(void) { // "current" means some app is using it right no
     CFStringRef uid = NULL, name = NULL; UInt32 on = 0, got;
     CMIOObjectPropertyAddress u = { kCMIODevicePropertyDeviceUID, kCMIOObjectPropertyScopeGlobal, 0 }, n = { kCMIOObjectPropertyName, kCMIOObjectPropertyScopeGlobal, 0 }, r = { kCMIODevicePropertyDeviceIsRunningSomewhere, kCMIOObjectPropertyScopeWildcard, 0 };
     CMIOObjectGetPropertyData(d[i], &u, 0, NULL, sizeof uid, &got, &uid); CMIOObjectGetPropertyData(d[i], &n, 0, NULL, sizeof name, &got, &name); CMIOObjectGetPropertyData(d[i], &r, 0, NULL, sizeof on, &got, &on);
-    NSString *id_ = CFBridgingRelease(uid), *name_ = CFBridgingRelease(name); if (id_ && name_) [out addObject:@{ @"id": id_, @"name": name_, @"current": on ? @YES : @NO }];
+    NSString *id_ = CFBridgingRelease(uid), *name_ = CFBridgingRelease(name); if (id_ && name_) [out addObject:@{ @"id": id_, @"name": name_, @"current": JS(on) }];
   }
   return out;
 }
-static BOOL waitFor(double seconds, BOOL (^ready)(void)) {
-  for (CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + seconds; CFAbsoluteTimeGetCurrent() < end; usleep(100000)) if (ready()) return YES;
-  return ready();
-}
-static void zoomKey(CGKeyCode key) {
-  for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(NULL, key, down); CGEventPostToPid(appFor(ZOOM).processIdentifier, e); CFRelease(e); }
-}
 static id zoomRow(NSString *heading, NSString *re) { // first matching label at or below a heading in Zoom's open device list
-  NSRunningApplication *app = appFor(ZOOM); if (!app) return nil;
-  AXUIElementRef ax = AXUIElementCreateApplication(app.processIdentifier); AXUIElementSetMessagingTimeout(ax, 0.5);
-  NSMutableArray *q = [NSMutableArray arrayWithArray:axCopy(ax, kAXWindowsAttribute) ?: @[]];
-  for (id k in axCopy(ax, kAXChildrenAttribute)) if (![q containsObject:k] && ![axCopy((__bridge AXUIElementRef)k, kAXRoleAttribute) isEqual:@"AXMenuBar"]) [q addObject:k];
-  CFRelease(ax); BOOL below = NO;
-  for (NSUInteger i = 0; i < q.count && i < 4000; i++) {
-    id e = q[i]; NSString *l = [axCopy((__bridge AXUIElementRef)e, kAXRoleAttribute) isEqual:@"AXUnknown"] ? axLabel(e) : nil;
-    if (matches(l, heading)) below = YES;
-    if (below && matches(l, re)) return e;
-    id k = axCopy((__bridge AXUIElementRef)e, kAXChildrenAttribute); if ([k isKindOfClass:NSArray.class]) [q addObjectsFromArray:k];
-  }
-  return nil;
+  __block BOOL below = NO; __block id hit = nil;
+  walk(ZOOM, 2.0, ^BOOL(id e, NSString *role) {
+    NSString *l = [role isEqual:@"AXUnknown"] ? axLabel(e) : nil; if (matches(l, heading)) below = YES;
+    if (below && matches(l, re)) hit = e;
+    return hit != nil;
+  });
+  return hit;
+}
+static BOOL zoomListClosed(NSString *heading) { // a search that ran out of time proves nothing
+  __block BOOL open = NO;
+  return walk(ZOOM, 2.0, ^BOOL(id e, NSString *role) { return open = [role isEqual:@"AXUnknown"] && matches(axLabel(e), heading); }) && !open;
 }
 static BOOL zoomPick(NSString *button, NSString *heading, NSString *re) { // rows ignore AXPress, so select the row and press Return
-  if (!zoomRow(heading, heading) && !press(findElement(ZOOM, button, 1))) return NO;
+  if (!zoomRow(heading, heading) && !press(zoomButton(button, 1))) return NO;
   __block id label = nil; waitFor(1.5, ^BOOL { return (label = zoomRow(heading, re)) != nil; });
-  if (!label) { zoomKey(53); return NO; }
-  id cell = axCopy((__bridge AXUIElementRef)label, kAXParentAttribute), row = cell ? axCopy((__bridge AXUIElementRef)cell, kAXParentAttribute) : nil;
-  if (!row || AXUIElementSetAttributeValue((__bridge AXUIElementRef)row, kAXSelectedAttribute, kCFBooleanTrue)) { zoomKey(53); return NO; }
-  usleep(200000); zoomKey(36);
-  if (waitFor(1.0, ^BOOL { return !zoomRow(heading, heading); })) return YES;
-  zoomKey(53); usleep(400000); return NO;
+  id row = ax(ax(label, kAXParentAttribute), kAXParentAttribute); // label, cell, row
+  if (!row || AXUIElementSetAttributeValue((__bridge AXUIElementRef)row, kAXSelectedAttribute, kCFBooleanTrue)) { zoomKey(53, 0); return NO; }
+  usleep(200000); zoomKey(36, 0);
+  if (waitFor(1.0, ^BOOL { return zoomListClosed(heading); })) return YES;
+  zoomKey(53, 0); usleep(400000); return NO;
 }
 static BOOL useCamera(NSString *uid) { // macOS has no system-wide camera choice, so this changes it inside Zoom
-  BOOL (^on)(void) = ^BOOL { for (NSDictionary *c in cameras()) if ([c[@"id"] isEqual:uid]) return [c[@"current"] boolValue]; return NO; };
-  NSString *name = nil; for (NSDictionary *c in cameras()) if ([c[@"id"] isEqual:uid]) name = c[@"name"];
+  NSDictionary *(^cam)(void) = ^NSDictionary * { for (NSDictionary *c in cameras()) if ([c[@"id"] isEqual:uid]) return c; return nil; };
+  BOOL (^on)(void) = ^BOOL { return [cam()[@"current"] boolValue]; }; NSString *name = cam()[@"name"];
   if (!name || ![zoomState(NO)[@"inCall"] boolValue]) return NO;
   NSString *re = [NSString stringWithFormat:@"^%@$", [NSRegularExpression escapedPatternForString:name]];
   // Always pick it, even if it is already on: another app may be the one using it.
@@ -358,8 +321,8 @@ static BOOL useCamera(NSString *uid) { // macOS has no system-wide camera choice
 static BOOL useMicrophone(NSString *uid) { // changes the Mac's microphone, then makes sure Zoom follows it
   AudioDeviceID d = 0; for (NSDictionary *m in microphones()) if ([m[@"id"] isEqual:uid]) d = [m[@"device"] unsignedIntValue];
   if (!d) return NO;
-  BOOL (^on)(void) = ^BOOL { return audioNumber(d, kAudioDevicePropertyDeviceIsRunningSomewhere) != 0; }; BOOL wasOn = on();
-  AudioObjectPropertyAddress a = { kAudioHardwarePropertyDefaultInputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+  BOOL (^on)(void) = ^BOOL { return audioNumber(d, kAudioDevicePropertyDeviceIsRunningSomewhere, GLOBAL) != 0; }; BOOL wasOn = on();
+  AudioObjectPropertyAddress a = addr(kAudioHardwarePropertyDefaultInputDevice, GLOBAL);
   if (AudioObjectSetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, sizeof d, &d)) return NO;
   if (![zoomState(NO)[@"inCall"] boolValue]) return waitFor(1.0, ^BOOL { return defaultDevice(YES) == d; });
   if (!wasOn && waitFor(1.5, on)) return YES;
@@ -378,16 +341,16 @@ static BOOL macIsDark(void) { // also right when the Mac switches by itself at s
 
 static id handle(NSDictionary *q) {
   NSString *c = q[@"cmd"]; int v = [q[@"value"] intValue];
-  if ([c isEqual:@"status"]) return @{ @"output": audioState(NO), @"input": audioState(YES), @"litra": litraState(),
-    @"dark": macIsDark() ? @YES : @NO, @"front": NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier ?: @"" };
+  if ([c isEqual:@"status"]) return @{ @"output": outputState(), @"litra": litraState(), @"dark": JS(macIsDark()),
+    @"front": NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier ?: @"" };
   if ([c isEqual:@"camera"]) return camState();
-  if ([c isEqual:@"volume"]) return @(setVolume(NO, v));
-  if ([c isEqual:@"mute"]) return @(setMute(NO, v));
+  if ([c isEqual:@"volume"]) { Float32 level = MAX(0, MIN(100, v)) / 100.0f; return @(setOutput(VOLUME, &level)); }
+  if ([c isEqual:@"mute"]) { UInt32 on = v != 0; return @(setOutput(kAudioDevicePropertyMute, &on)); }
   if ([c isEqual:@"litra.power"]) return @(litraSend(0x1c, v ? 1 : 0, 0) == kIOReturnSuccess);
   if ([c isEqual:@"litra.brightness"]) { v = MAX(20, MIN(250, v)); return @(litraSend(0x4c, v >> 8, v & 255) == kIOReturnSuccess); }
   if ([c isEqual:@"litra.temperature"]) { v = MAX(2700, MIN(6500, v)) / 100 * 100; return @(litraSend(0x9c, v >> 8, v & 255) == kIOReturnSuccess); }
   if ([c isEqual:@"camera.set"]) return @(camSet(q[@"name"], v));
-  if ([c isEqual:@"calls"]) return @{ @"zoom": zoomState((v & 2) != 0), @"teams": teamsState((v & 1) != 0), @"trusted": AXIsProcessTrusted() ? @YES : @NO };
+  if ([c isEqual:@"calls"]) return @{ @"zoom": zoomState((v & 2) != 0), @"teams": teamsState((v & 1) != 0), @"trusted": JS(AXIsProcessTrusted()) };
   if ([c isEqual:@"call"]) return @(callAction(q[@"app"], q[@"what"]));
   if ([c isEqual:@"media"]) return @(mediaKey(v));
   if ([c isEqual:@"devices"]) {

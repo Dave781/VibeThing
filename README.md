@@ -24,11 +24,11 @@ Press Control-C to stop. The Car Thing goes back to its standby page.
 
 | Control | Sessions | Calls | Music | Desk | Settings |
 |---|---|---|---|---|---|
-| Top button | 1 | 2 | 3 | 4, and again to switch between light and webcam | 5, when you are not in a call |
+| Top button | 1 | 2 | 3 | 4, and again for the next page: light, webcam, settings | 5, or in Desk during a call |
 | Turn knob | Choose a session | Volume | Volume | Brightness or zoom | Try a color scheme |
 | Press knob | Open it on the Mac | Mute mic | Play or pause | Light on or off, or zoom to 1.0x | Done |
 
-- The button by the knob goes back one screen at a time, and so does Back on the screen. In a list, it closes the list first.
+- The button by the knob goes back one screen at a time, and so does the arrow on the screen. In a list, it closes the list first.
 - Joining a Zoom or Teams call opens Calls, once per call. Press the button by the knob to go back to where you were.
 - During a call, the fifth button mutes the microphone from any screen. The label under it always says what it does.
 - Call buttons ignore presses for a second after a call starts, so a press meant for something else cannot unmute you.
@@ -64,7 +64,7 @@ A dot in the top left corner, on the Sessions button, shows on every screen:
 
 ## Color schemes
 
-Choose Auto, Light, or Dark in Settings. Auto follows the Mac, and changes a second or two after it does. Each mode remembers its own scheme.
+Choose Auto, Light, or Dark in Settings, which is the fifth button, or the last page of Desk during a call. Auto follows the Mac, and changes a second or two after it does. Each mode remembers its own scheme.
 
 | Scheme | Mode | For |
 |---|---|---|

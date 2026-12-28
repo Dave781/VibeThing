@@ -12,8 +12,9 @@ export async function openBrowser() {
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--window-size=800,480', 'about:blank'], { stdio: 'ignore' });
   for (let i = 0; i < 100 && !(fs.existsSync(portFile) && fs.readFileSync(portFile, 'utf8').includes('\n')); i++) await wait(100);
   const port = fs.readFileSync(portFile, 'utf8').split('\n')[0], tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(p => p.type === 'page');
-  const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-  const waiting = new Map(), errors = []; let id = 0;
+  const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('Chrome did not start')); setTimeout(() => no(new Error('Chrome did not start in time')), 15000).unref(); });
+  const waiting = new Map(), errors = []; let id = 0, closing = false;
+  ws.onclose = () => { if (!closing) { console.error('Chrome quit during the tests'); process.exit(1); } }; // fail at once, rather than wait forever
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); waiting.get(m.id)?.(m); waiting.delete(m.id); };
   const send = (method, params = {}) => new Promise(ok => { waiting.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
   const run = async expression => { const { result } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception.description); return result.result.value; };
@@ -32,6 +33,6 @@ export async function openBrowser() {
     swipe: (sel, distance) => run(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`).then(([x, y]) => send('Input.synthesizeScrollGesture', { x, y: y - distance / 2, yDistance: distance, speed: 1600, preventFling: true, gestureSourceType: 'touch' })),
     async key(key) { for (const type of ['rawKeyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: CODES[key] ?? key.toUpperCase().charCodeAt(0) }); },
     knob: steps => send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 400, y: 240, deltaX: Math.sign(steps) * 53, deltaY: 0 }),
-    async close() { const gone = new Promise(r => chrome.once('exit', r)); await send('Browser.close'); ws.close(); await gone; fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); },
+    async close() { closing = true; const gone = new Promise(r => chrome.once('exit', r)); await send('Browser.close'); ws.close(); await gone; fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); },
   };
 }
