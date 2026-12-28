@@ -1,4 +1,4 @@
-// DeskThing. Runs on the Mac and shows its page on a Car Thing plugged in over USB.
+// DeskThing. Runs on the computer and shows its page on a Car Thing plugged in over USB.
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -13,6 +13,7 @@ import { createLink } from './lib/device.mjs';
 import { createSessionReader } from './lib/sessions.mjs';
 import { createSpotify } from './lib/spotify.mjs';
 import { createVault } from './lib/vault.mjs';
+import platform from './lib/platform.mjs';
 
 const here = p => path.join(import.meta.dirname, p), run = promisify(execFile), log = (...a) => console.log(new Date().toLocaleTimeString('en-US'), ...a);
 const readJson = (f, bad) => { try { return JSON.parse(fs.readFileSync(here(f), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') bad(e); return {}; } };
@@ -20,16 +21,16 @@ const local = readJson('config.json', e => { log('config.json could not be read:
 const config = { claude: 'claude', spotifyClientId: null, adb: process.env.ADB || 'adb', serial: null, port: 8790, devtoolsPort: 22222, ...local };
 
 // Two helper processes, so a slow window search never delays the knob.
-const helper = name => createHelper(here('bin/helper'), [], { log: (...a) => log(name, ...a) });
+const helper = name => createHelper(platform.helper, [], { log: (...a) => log(name, ...a) });
 const hw = helper('hardware'), calls = helper('calls');
-const openUrl = url => run('open', [url]);
-const sessions = createSessionReader({ home: homedir(), DatabaseSync, log, claude: async () => JSON.parse((await run(config.claude, ['agents', '--json'], { timeout: 10000, maxBuffer: 1 << 24 })).stdout) });
+const start = ([command, ...args]) => run(command, args, { windowsHide: true }), openUrl = url => start(platform.open(url)), win = process.platform === 'win32';
+const sessions = createSessionReader({ claudeFolders: platform.claudeFolders, claudeApp: platform.claudeApp, codex: path.join(homedir(), '.codex'), DatabaseSync, log, claude: async () => JSON.parse((await run(config.claude, ['agents', '--json'], { timeout: 10000, maxBuffer: 1 << 24, windowsHide: true, shell: win })).stdout) });
 const spotify = createSpotify({ clientId: config.spotifyClientId, redirect: `http://127.0.0.1:${config.port}/spotify/callback`, vault: createVault({ service: 'deskthing-spotify' }), onChange: () => controller.push() });
 async function connectSpotify(clientId) { // no Client ID yet: show the setup page on the Mac. Otherwise go straight to Spotify's sign-in.
   if (clientId !== undefined && spotify.setClientId(clientId)) fs.writeFileSync(here('config.json'), JSON.stringify({ ...local, spotifyClientId: clientId }, null, 2) + '\n');
   await openUrl(spotify.state.configured ? spotify.signInUrl() : web.setupPage());
 }
-const controller = createController({ hw, calls, sessions, spotify, connectSpotify, saved, saveSettings: async s => fs.promises.writeFile(here('settings.json'), JSON.stringify(s, null, 2) + '\n'), openUrl, openApp: bundle => run('open', ['-b', bundle]) });
+const controller = createController({ hw, calls, sessions, spotify, connectSpotify, saved, saveSettings: async s => fs.promises.writeFile(here('settings.json'), JSON.stringify(s, null, 2) + '\n'), openUrl, openApp: app => start(platform.openApp(app)) });
 const web = createWeb({ controller, spotify, log });
 await spotify.init();
 let stopping = false, player;
@@ -42,7 +43,7 @@ function every(ms, job) {
   })();
 }
 function watchMusic() {
-  player = spawn('osascript', ['-l', 'JavaScript', here('native/nowplaying.js')], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const [command, ...args] = platform.nowPlaying; player = spawn(command, args, { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   readline.createInterface({ input: player.stdout }).on('line', l => { try { web.setMedia(JSON.parse(l)); } catch (e) { log('now playing:', e.message); } });
   player.on('exit', () => { if (!stopping) setTimeout(watchMusic, 3000); });
 }
@@ -66,3 +67,4 @@ async function stop() {
   hw.stop(); calls.stop(); player.kill(); process.exit(0);
 }
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
+if (win) process.stdin.on('end', stop).resume(); // Windows cannot ask a program to stop, so its app closes this pipe instead

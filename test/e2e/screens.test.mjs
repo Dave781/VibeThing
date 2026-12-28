@@ -28,7 +28,7 @@ test('the Back button never touches the dial or its words', async () => {
   for (const k of ['2', '3', '4', '4', '4']) { await x.b.key(k); assert.deepEqual(await x.b.run(`(() => { const b = document.getElementById('back').getBoundingClientRect(); return [...document.querySelectorAll('#ticks line, #reading *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; }).map(e => e.id || 'tick'); })()`), [], 'screen ' + k); }
 });
 test('before Spotify is connected, the button starts it, and the setup page checks the Client ID', async () => {
-  await x.b.key('3'); await x.b.tap('#connect'); await x.b.sees('#note', 'Finish connecting Spotify on your Mac.'); assert.deepEqual(x.connects, [undefined]);
+  await x.b.key('3'); await x.b.tap('#connect'); await x.b.sees('#note', 'Finish connecting Spotify on your computer.'); assert.deepEqual(x.connects, [undefined]);
   await x.b.goto(x.web.setupPage()); await x.b.sees('h1', 'Connect Spotify'); await x.b.sees('#redirect', new URL(x.web.page()).origin + '/spotify/callback');
   const submit = v => x.b.run(`(() => { const i = document.getElementById('id'); i.value = '${v}'; i.oninput(); const f = document.getElementById('form'); if (f.checkValidity()) f.requestSubmit(); return f.checkValidity(); })()`);
   assert.equal(await submit('not an id'), false); assert.equal(await submit('b'.repeat(32)), true); await x.b.sees('#problem', 'Spotify is opening in a new tab. Choose Agree there.'); assert.deepEqual(x.connects, [undefined, 'b'.repeat(32)]);

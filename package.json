@@ -9,6 +9,7 @@
     "build": "./build.sh",
     "start": "node --no-warnings server.mjs",
     "install-app": "app/install.sh",
+    "install-app:windows": "powershell -ExecutionPolicy Bypass -File windows/install.ps1",
     "test": "npm run test:unit && npm run test:native && npm run test:app && npm run test:e2e",
     "test:unit": "node --test 'test/unit/*.test.mjs'",
     "test:native": "test/native/run.sh",

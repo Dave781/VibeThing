@@ -17,7 +17,7 @@
   function note(t) { text('note', t); cls('note', 'on'); clearTimeout(noteTimer); noteTimer = setTimeout(() => cls('note', ''), 3500); }
   function act(o, fail = 'That did not work.') {
     return fetch('/do', { method: 'POST', headers: { 'x-key': key }, body: JSON.stringify(o) }).then(r => r.json())
-      .then(r => { if (!r.ok) note(r.message || fail); return r.ok; }).catch(() => note('The Mac is not responding.'));
+      .then(r => { if (!r.ok) note(r.message || fail); return r.ok; }).catch(() => note('The computer is not responding.'));
   }
   const setting = (name, value) => act({ do: 'setting', name, value });
   const lamp = o => act({ do: 'light', ...o }, 'The light did not respond.');
@@ -129,7 +129,7 @@
   const count = (status, fresh) => s.sessions.filter(x => x.status === status && (!fresh || x.fresh)).length;
   function openSession(id) {
     const x = s.sessions.find(x => x.id === id); if (!x) return;
-    act({ do: 'session', id }, 'Could not open that session.').then(ok => { if (ok) note(`Opened in ${x.app} on your Mac.`); });
+    act({ do: 'session', id }, 'Could not open that session.').then(ok => { if (ok) note(`Opened in ${x.app} on your computer.`); });
   }
   function select(i) { sel.at = limit(i, s.sessions.length); sel.id = s.sessions.length ? s.sessions[sel.at].id : null; }
   function drawSessions() {
@@ -169,18 +169,18 @@
     const c = call(), wait = s.pending, zoom = s.zoom.inCall, micwait = c && wait.mic && (c.muted ? 'Unmuting' : 'Muting');
     text('corner', !c ? 'Settings' : micwait || (c.muted ? 'Mic muted' : 'Mic live')); cls('corner', !c ? (direct ? 'on' : '') : micwait ? '' : c.muted ? 'muted' : 'live');
     text('callname', !c ? 'No call right now' : callApp === 'zoom' ? 'Zoom call' : 'Teams call'); show('incall', c); show('nocall', !c);
-    text('callhelp', s.trusted ? 'Join a Zoom or Teams call on the Mac and its controls appear here.' : 'Turn on Accessibility for this controller in System Settings, Privacy & Security, so it can press the call buttons.');
+    text('callhelp', s.trusted ? 'Join a Zoom or Teams call on the computer and its controls appear here.' : 'Turn on Accessibility for this controller in System Settings, Privacy & Security, so it can press the call buttons.');
     if (c) {
       text('mic', micwait || (c.muted ? 'Muted' : 'Mic is live')); cls('mic', micwait ? 'wait' : c.muted ? 'muted' : '');
       text('cam', c.camera === undefined ? 'Camera' : wait.cam ? (c.camera ? 'Stopping' : 'Starting') : c.camera ? 'Stop camera' : 'Start camera'); cls('cam', c.camera === false ? 'off' : '');
       text('hand', c.hand ? 'Lower hand' : 'Raise hand'); cls('hand', c.hand ? 'up' : '');
     }
     text('micname', wait.usemic ? 'Switching' : inUse(s.devices.mics) || 'None');
-    $('pickcamera').disabled = !zoom; text('cameraname', wait.usecamera ? 'Switching' : zoom ? inUse(s.devices.cameras) || 'Off' : 'In Zoom calls only');
+    const cameras = s.devices.cameras; $('pickcamera').disabled = !zoom || !cameras.length; text('cameraname', wait.usecamera ? 'Switching' : !zoom ? 'In Zoom calls only' : cameras.length ? inUse(cameras) || 'Off' : 'Choose it in Zoom'); // Windows lists none
   }
   function drawMusic() { // Spotify when it is playing something, otherwise whatever macOS reports
     const sp = s.spotify, m = s.media, t = spotifyTrack(), url = (path, v) => `url("/${path}?v=${encodeURIComponent(v)}&k=${encodeURIComponent(key)}")`;
-    text('title', (t || m).title || 'Nothing playing'); text('artist', t || m.title ? (t || m).artist || '' : sp.connected ? 'Pick a playlist to start.' : 'Start music on the Mac.');
+    text('title', (t || m).title || 'Nothing playing'); text('artist', t || m.title ? (t || m).artist || '' : sp.connected ? 'Pick a playlist to start.' : 'Start some music.');
     text('source', sp.problem || (t ? 'Spotify' + (sp.device ? ' on ' + sp.device.name : '') : (m.title && m.app) || ''));
     $('art').style.backgroundImage = t ? (t.art ? url('cover', t.uri) : '') : m.art ? url('art', m.art) : '';
     text('play', playing() ? 'Pause' : 'Play'); show('like', t); text('like', t && t.liked ? 'Liked' : 'Like'); cls('like', t && t.liked ? 'set' : '');
@@ -239,7 +239,7 @@
     const sure = $('leave').className === 'sure', reset = () => { cls('leave', ''); text('leave', 'Leave'); }; clearTimeout(leaveTimer);
     if (sure) { reset(); pressCall('leave'); } else { cls('leave', 'sure'); text('leave', 'Tap again to leave'); leaveTimer = setTimeout(reset, 3000); }
   });
-  onTap('#like', () => act({ do: 'spotify', what: 'like' })); onTap('#connect', () => act({ do: 'spotify', what: 'connect' }).then(ok => { if (ok) note('Finish connecting Spotify on your Mac.'); }));
+  onTap('#like', () => act({ do: 'spotify', what: 'like' })); onTap('#connect', () => act({ do: 'spotify', what: 'connect' }).then(ok => { if (ok) note('Finish connecting Spotify on your computer.'); }));
   onTap('#speaker', () => act({ do: 'mute' }, 'This speaker cannot be muted.')); onTap('#lamp', PRESS.light);
   ['autofocus', 'autowhite'].forEach(n => onTap('#' + n, () => webcam(n, { value: s.camera[n].value ? 0 : 1 })));
   const slide = (id, send) => { let timer = null; $(id).oninput = () => { dragging = id; timer = timer || setTimeout(() => { timer = null; send(Number($(id).value)); }, 80); }; $(id).onchange = () => setTimeout(() => { dragging = null; }, 600); };
@@ -247,6 +247,6 @@
 
   const es = new EventSource('/events?k=' + encodeURIComponent(key));
   es.onmessage = e => { s = JSON.parse(e.data); watchSessions(); watchCall(); draw(); };
-  es.onerror = () => note('Waiting for the Mac.');
+  es.onerror = () => note('Waiting for the computer.');
   open('sessions');
 })();

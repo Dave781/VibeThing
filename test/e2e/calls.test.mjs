@@ -6,7 +6,7 @@ const x = useController({ start: '2' });
 
 test('with no call it says so, and offers both apps', async () => {
   await x.b.sees('#callname', 'No call right now'); await x.b.tap('[data-open=zoom]'); await x.b.run('new Promise(r => setTimeout(r, 100))');
-  assert.deepEqual(x.opened, ['us.zoom.xos']); assert.equal((await x.log('call')).length, 0);
+  assert.deepEqual(x.opened, ['zoom']); assert.equal((await x.log('call')).length, 0);
 });
 test('muting shows as pending, then muted, from the knob and from the mute button', async () => {
   await x.set({ zoom: ZOOM }); await x.b.sees('#mic', 'Mic is live'); await x.settled(); await x.b.key('Enter'); await x.b.sees('#mic', 'Muting'); await x.b.sees('#mic', 'Muted'); await x.b.sees('#corner', 'Mic muted');
