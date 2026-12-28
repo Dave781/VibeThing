@@ -370,7 +370,8 @@ static BOOL useMicrophone(NSString *uid) { // changes the Mac's microphone, then
 
 static id handle(NSDictionary *q) {
   NSString *c = q[@"cmd"]; int v = [q[@"value"] intValue];
-  if ([c isEqual:@"status"]) return @{ @"output": audioState(NO), @"input": audioState(YES), @"litra": litraState() };
+  if ([c isEqual:@"status"]) return @{ @"output": audioState(NO), @"input": audioState(YES), @"litra": litraState(),
+    @"front": NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier ?: @"" };
   if ([c isEqual:@"camera"]) return camState();
   if ([c isEqual:@"volume"]) return @(setVolume(NO, v));
   if ([c isEqual:@"mute"]) return @(setMute(NO, v));

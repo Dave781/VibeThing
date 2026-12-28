@@ -47,37 +47,37 @@ test('light brightness and warmth stay in range, and warmth moves in steps of 10
   for (let i = 0; i < 4; i++) await c.run({ do: 'light', step: 60 }); assert.equal(last('litra.brightness').value, 250);
   await c.run({ do: 'light', temperature: 4449 }); assert.equal(last('litra.temperature').value, 4400);
   await c.run({ do: 'light', temperature: 9000 }); assert.equal(last('litra.temperature').value, 6500);
-  c.state.litra = { connected: false }; assert.equal(await c.run({ do: 'light', on: true }), false);
+  c.state.litra = { connected: false }; assert.deepEqual(await c.run({ do: 'light', on: true }), { ok: false });
 });
 
 test('webcam controls respect the camera limits and report ones it lacks', async () => {
   const { c, last } = setup(); await c.run({ do: 'screen', name: 'camera' });
   await c.run({ do: 'camera', name: 'zoom', step: 30 }); assert.equal(last('camera.set').value, 130);
   await c.run({ do: 'camera', name: 'zoom', value: 9999 }); assert.equal(last('camera.set').value, 500);
-  assert.equal(await c.run({ do: 'camera', name: 'focus', value: 1 }), false);
+  assert.deepEqual(await c.run({ do: 'camera', name: 'focus', value: 1 }), { ok: false });
 });
 
 test('a call button shows as pending until the app confirms it', async () => {
   const { c } = setup({ zoom: { inCall: true, muted: false } }); await c.poll.calls(); const seen = [];
   c.subscribe(s => { const { pending, zoom } = JSON.parse(s); seen.push(`${pending.mic ? 'pending' : 'done'}:${zoom.muted}`); });
-  assert.equal(await c.run({ do: 'call', what: 'mic' }), true);
+  assert.deepEqual(await c.run({ do: 'call', what: 'mic' }), { ok: true });
   assert.equal(seen[0], 'pending:false'); assert.equal(seen.at(-1), 'done:true');
   assert.ok(!seen.includes('done:false'), 'never shows the old state as settled');
 });
 
 test('a call button the app never confirms reports failure and keeps the real state', async () => {
   const { c } = setup({ zoom: { inCall: true, muted: false }, confirms: false }); await c.poll.calls();
-  assert.equal(await c.run({ do: 'call', what: 'mic' }), false); assert.equal(c.state.zoom.muted, false); assert.deepEqual(c.state.pending, {});
+  assert.deepEqual(await c.run({ do: 'call', what: 'mic' }), { ok: false }); assert.equal(c.state.zoom.muted, false); assert.deepEqual(c.state.pending, {});
 });
 
 test('two quick presses run in order and end where they started', async () => {
   const { c, count } = setup({ zoom: { inCall: true, muted: false } }); await c.poll.calls();
-  assert.deepEqual(await Promise.all([c.run({ do: 'call', what: 'mic' }), c.run({ do: 'call', what: 'mic' })]), [true, true]);
+  assert.deepEqual(await Promise.all([c.run({ do: 'call', what: 'mic' }), c.run({ do: 'call', what: 'mic' })]), [{ ok: true }, { ok: true }]);
   assert.equal(count('call'), 2); assert.equal(c.state.zoom.muted, false);
 });
 
 test('call buttons go to the app that is in a call, and do nothing without one', async () => {
-  const none = setup(); await none.c.poll.calls(); assert.equal(await none.c.run({ do: 'call', what: 'mic' }), false); assert.equal(none.count('call'), 0);
+  const none = setup(); await none.c.poll.calls(); assert.deepEqual(await none.c.run({ do: 'call', what: 'mic' }), { ok: false }); assert.equal(none.count('call'), 0);
   const teams = setup({ zoom: { running: true, inCall: false }, teams: { inCall: true, muted: true } }); await teams.c.poll.calls();
   await teams.c.run({ do: 'call', what: 'mic' }); assert.equal(teams.last('call').app, 'teams');
 });
@@ -90,9 +90,9 @@ test('the slow Teams search is skipped during a Zoom call and spaced out otherwi
 
 test('the microphone can change any time, the camera only in a Zoom call', async () => {
   const { c, last, apps, count } = setup(); await c.poll.devices(); await c.poll.calls();
-  assert.equal(await c.run({ do: 'use', kind: 'mic', id: 'm2' }), true); assert.equal(last('mic.use').device, 'm2');
-  assert.equal(await c.run({ do: 'use', kind: 'camera', id: 'c1' }), false); assert.equal(count('camera.use'), 0);
-  apps.zoom = { inCall: true }; await c.poll.calls(); assert.equal(await c.run({ do: 'use', kind: 'camera', id: 'c1' }), true);
+  assert.deepEqual(await c.run({ do: 'use', kind: 'mic', id: 'm2' }), { ok: true }); assert.equal(last('mic.use').device, 'm2');
+  assert.deepEqual(await c.run({ do: 'use', kind: 'camera', id: 'c1' }), { ok: false }); assert.equal(count('camera.use'), 0);
+  apps.zoom = { inCall: true }; await c.poll.calls(); assert.deepEqual(await c.run({ do: 'use', kind: 'camera', id: 'c1' }), { ok: true });
 });
 
 test('unknown actions, names, and devices are refused', async () => {

@@ -6,6 +6,8 @@ import path from 'node:path';
 import { createHelper } from '../../lib/helper.mjs';
 import { createController } from '../../lib/controller.mjs';
 import { createWeb } from '../../lib/web.mjs';
+import { createSpotify } from '../../lib/spotify.mjs';
+import { fakeSpotify, fakeVault } from '../fakes/spotify.mjs';
 import { createLink, findSerial, STANDBY } from '../../lib/device.mjs';
 
 const FAKE = path.join(import.meta.dirname, '../fakes/helper.mjs');
@@ -22,12 +24,12 @@ test('helper answers null on timeout and after a crash, then recovers', async t 
 });
 
 async function serve(t) {
-  const h = createHelper(process.execPath, [FAKE]), controller = createController({ hw: h, calls: h, openApp: async () => {} }), web = createWeb({ controller });
+  const h = createHelper(process.execPath, [FAKE]), controller = createController({ hw: h, calls: h, openApp: async () => {} }), spotify = createSpotify({ clientId: 'a'.repeat(32), redirect: 'http://127.0.0.1/x', vault: fakeVault(), fetch: fakeSpotify().fetch }), web = createWeb({ controller, spotify });
   await web.listen(0); t.after(async () => { await web.close(); h.stop(); }); await controller.poll.hardware();
   const port = web.server.address().port;
   // raw request, so the test controls the Host header
   const ask = (url, { method = 'GET', headers = {}, body } = {}) => new Promise((ok, no) => { const r = http.request({ host: '127.0.0.1', port, path: url, method, headers }, a => { let b = ''; a.on('data', c => b += c).on('end', () => ok({ code: a.statusCode, body: b })); }); r.on('error', no); r.end(body); });
-  return { ask, web, controller, key: web.key };
+  return { ask, web, controller, spotify, key: web.key };
 }
 const mute = JSON.stringify({ do: 'mute' });
 test('commands need the key in a header, from the right host', async t => {
@@ -44,6 +46,12 @@ test('bad, oversized, and unknown requests are refused', async t => {
   const { ask, key } = await serve(t), headers = { 'x-key': key }, post = body => ask('/do', { method: 'POST', body, headers });
   assert.equal((await post('not json')).code, 400); assert.equal((await post('{"do":"nope"}')).code, 400); assert.equal((await post('x'.repeat(3000))).code, 413);
   assert.equal((await ask('/../server.mjs', { headers })).code, 404); assert.equal((await ask('/config.json', { headers })).code, 404); assert.equal((await ask('/events')).code, 403);
+});
+
+test('the Spotify callback accepts only the sign-in it started, and shows no markup from the address', async t => {
+  const { ask, spotify } = await serve(t); assert.equal((await ask('/spotify/callback?code=c&state=nope')).code, 400); const state = new URL(spotify.signInUrl()).searchParams.get('state');
+  const bad = await ask('/spotify/callback?error=%3Cscript%3Ealert(1)%3C/script%3E&state=' + state); assert.equal(bad.code, 400); assert.doesNotMatch(bad.body, /<script>alert/);
+  const again = new URL(spotify.signInUrl()).searchParams.get('state'), good = await ask('/spotify/callback?code=c&state=' + again); assert.equal(good.code, 200); assert.match(good.body, /Spotify is connected/); assert.equal(spotify.state.connected, true);
 });
 
 test('the Car Thing is found among other adb devices', () => {

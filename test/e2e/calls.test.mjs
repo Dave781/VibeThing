@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { useController, ZOOM } from './setup.mjs';
-const x = useController();
+const x = useController({ start: '2' });
 
 test('with no call it says so, offers both apps, and the mute button explains itself', async () => {
   await x.b.sees('#callname', 'No call right now'); await x.b.tap('[data-open=zoom]'); await x.b.key('m'); await x.b.sees('#note', 'You are not in a call.');
@@ -10,7 +10,7 @@ test('with no call it says so, offers both apps, and the mute button explains it
 });
 test('muting shows as pending, then muted, from the knob and from the mute button', async () => {
   await x.set({ zoom: ZOOM }); await x.b.sees('#mic', 'Mic is live'); await x.b.key('Enter'); await x.b.sees('#mic', 'Muting'); await x.b.sees('#mic', 'Muted'); await x.b.sees('#micflag', 'Mic muted');
-  await x.b.key('3'); await x.b.key('m'); await x.b.sees('#micflag', 'Mic live'); // works from any screen
+  await x.b.key('4'); await x.b.key('m'); await x.b.sees('#micflag', 'Mic live'); // works from any screen
 });
 test('a mute made on the Mac shows up by itself', async () => { await x.set({ zoom: ZOOM }); await x.b.sees('#mic', 'Mic is live'); await x.mac.send('test.set', { values: { zoom: { ...ZOOM, muted: true } } }); await x.b.sees('#mic', 'Muted'); });
 test('camera and hand buttons follow the call', async () => {

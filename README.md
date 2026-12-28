@@ -1,12 +1,12 @@
 # Car Thing controller
 
-Turns a Spotify Car Thing into a desk controller for a Mac: Zoom and Teams calls, microphone and camera choice, music, volume, a Logitech Litra Glow, and a Logitech C920 webcam.
+Turns a Spotify Car Thing into a desk controller for a Mac. It opens on your Claude and Codex sessions, tells you when one needs you, and opens it on the Mac with a tap. It also controls Zoom and Teams calls, microphone and camera choice, Spotify, volume, a Logitech Litra Glow, and a Logitech C920 webcam.
 
-The Car Thing only shows a page. Everything runs on the Mac and reaches the device over USB, so there is nothing to sign in to and nothing leaves the Mac.
+The Car Thing only shows a page. Everything runs on the Mac and reaches the device over USB. Nothing leaves the Mac except requests to Spotify, and only if you connect it.
 
 ## What you need
 
-- A Mac with Node 22 or later and Xcode's command line tools
+- A Mac with Node 24 or later and Xcode's command line tools
 - `adb` (Android platform tools)
 - A Car Thing that shows up in `adb devices -l`
 
@@ -22,25 +22,48 @@ Press Control-C to stop. The Car Thing goes back to its standby page.
 
 ## Controls
 
-| Control | Calls | Music | Light | Camera |
+| Control | Sessions | Calls | Music | Desk |
 |---|---|---|---|---|
-| Top button | 1 | 2 | 3 | 4 |
-| Turn knob | Volume | Volume | Brightness | Zoom |
-| Press knob | Mute mic | Play or pause | On or off | Zoom to 1.0x |
+| Top button | 1 | 2 | 3 | 4, and again to switch between light and webcam |
+| Turn knob | Choose a session | Volume | Volume | Brightness or zoom |
+| Press knob | Open it on the Mac | Mute mic | Play or pause | Light on or off, or zoom to 1.0x |
 
+- The button by the knob goes back to Sessions, the default screen. So does two minutes without use, unless you are in a call.
 - The small fifth button mutes the call microphone from any screen.
-- The button by the knob goes back to Calls.
-- On Calls, tap Microphone or Camera to choose another one. Turn the knob to move, press it to select.
-- Leave needs two taps.
+- On Calls, tap Microphone or Camera to choose another one. Leave needs two taps.
+
+## Sessions
+
+| Shown as | Claude | Codex |
+|---|---|---|
+| Needs you | Waiting for permission, or asked a question | Ended on a question you have not read |
+| Finished | Ended in the last day, after you last looked at it | Marked unread by the app in the last day |
+| Working | A turn is running | A turn is running |
+
+- When something needs you, the dial turns coral and the Sessions button shows a count. On any other screen, an alert appears that opens the session when tapped.
+- A scheduled task that finished several times is one row.
+- Everything is read-only. Claude's status comes from `claude agents --json`, and titles come from the desktop app's own records. Codex comes from its local database and session files. Those files are not a public format, so an app update could change them.
+- Codex does not save approval requests anywhere this can read, so a Codex session waiting for approval shows as working, and drops off after 30 minutes without activity.
+- ChatGPT chats that run in the cloud are not included.
+
+## Spotify
+
+Without connecting anything, Music shows and controls whatever macOS says is playing. Connecting Spotify adds playlists, likes, and choosing which speaker plays.
+
+1. On the Music screen, tap Connect Spotify. A page opens on the Mac.
+2. Follow its steps to make a Client ID. Spotify [requires Premium](https://developer.spotify.com/documentation/web-api/concepts/access-tiers) for this.
+3. Choose Agree on Spotify's page.
+
+The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens), and then the Music screen asks you to sign in again. When Spotify plays on another speaker, the knob controls that speaker. To use a different Client ID, delete `spotifyClientId` from `config.json` and restart.
 
 ## Good to know
 
 - Mute shows "Muting" until the call app confirms it. In a live Zoom call that took about a second, and so did showing a mute made on the Mac.
 - Choosing a microphone changes it for the whole Mac, and sets Zoom to follow the Mac.
 - macOS has no system-wide camera setting, so choosing a camera works only during a Zoom call.
-- Call buttons are found by their English names. A Zoom or Teams update that renames them can break a button.
 - In a live Zoom call, mute, camera on and off, and raise hand have been tested. Leave, and choosing a microphone, have not.
 - Teams support has not been tried in a live call yet. It presses the buttons in the Teams window, because Teams [is removing](https://github.com/ferenyl/Teams.ThirdPartyAppApi) its device connection.
+- Call buttons are found by their English names. A Zoom or Teams update that renames them can break a button.
 
 ## Tests
 
@@ -48,7 +71,7 @@ Press Control-C to stop. The Car Thing goes back to its standby page.
 
 | Command | Covers |
 |---|---|
-| `npm run test:unit` | Controller logic, request security, helper protocol, and USB link |
+| `npm run test:unit` | Controller logic, session rules, Spotify sign-in and errors, request security, and USB link |
 | `npm run test:native` | Which call-window labels may be pressed. "End for all" and "Mute all" must never match. |
 | `npm run test:e2e` | The real page and server in Chrome, with fake hardware. Set `CHROME` if Chrome is not in Applications. |
 
@@ -58,6 +81,8 @@ Press Control-C to stop. The Car Thing goes back to its standby page.
 |---|---|
 | `server.mjs` | Starts everything and sets how often things are checked |
 | `lib/controller.mjs` | State, and every action the page may ask for |
+| `lib/sessions.mjs` | Finds Claude and Codex sessions |
+| `lib/spotify.mjs`, `lib/vault.mjs` | Spotify, and its sign-in in the Keychain |
 | `lib/web.mjs` | Web server on 127.0.0.1 only, with a new key on every run |
 | `lib/device.mjs` | Finds the Car Thing and keeps it on the page |
 | `lib/helper.mjs` | Talks to the native helper |

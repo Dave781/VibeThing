@@ -4,20 +4,33 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { homedir } from 'node:os';
+import { DatabaseSync } from 'node:sqlite';
 import { createHelper } from './lib/helper.mjs';
 import { createController } from './lib/controller.mjs';
 import { createWeb } from './lib/web.mjs';
 import { createLink } from './lib/device.mjs';
+import { createSessionReader } from './lib/sessions.mjs';
+import { createSpotify } from './lib/spotify.mjs';
+import { createVault } from './lib/vault.mjs';
 
 const here = p => path.join(import.meta.dirname, p), run = promisify(execFile), log = (...a) => console.log(new Date().toLocaleTimeString('en-US'), ...a);
 const local = fs.existsSync(here('config.json')) ? JSON.parse(fs.readFileSync(here('config.json'))) : {};
-const config = { adb: process.env.ADB || 'adb', serial: null, port: 8790, devtoolsPort: 22222, ...local };
+const config = { claude: 'claude', spotifyClientId: null, adb: process.env.ADB || 'adb', serial: null, port: 8790, devtoolsPort: 22222, ...local };
 
 // Two helper processes, so a slow window search never delays the knob.
 const helper = name => createHelper(here('bin/helper'), [], { log: (...a) => log(name, ...a) });
 const hw = helper('hardware'), calls = helper('calls');
-const controller = createController({ hw, calls, openApp: bundle => run('open', ['-b', bundle]) });
-const web = createWeb({ controller, log });
+const openUrl = url => run('open', [url]);
+const sessions = createSessionReader({ home: homedir(), DatabaseSync, log, claude: async () => JSON.parse((await run(config.claude, ['agents', '--json'], { timeout: 10000, maxBuffer: 1 << 24 })).stdout) });
+const spotify = createSpotify({ clientId: config.spotifyClientId, redirect: `http://127.0.0.1:${config.port}/spotify/callback`, vault: createVault({ service: 'car-thing-controller-spotify' }), onChange: () => controller.push() });
+async function connectSpotify(clientId) { // no Client ID yet: show the setup page on the Mac. Otherwise go straight to Spotify's sign-in.
+  if (clientId !== undefined && spotify.setClientId(clientId)) fs.writeFileSync(here('config.json'), JSON.stringify({ ...local, spotifyClientId: clientId }, null, 2) + '\n');
+  await openUrl(spotify.state.configured ? spotify.signInUrl() : web.setupPage());
+}
+const controller = createController({ hw, calls, sessions, spotify, connectSpotify, openUrl, openApp: bundle => run('open', ['-b', bundle]) });
+const web = createWeb({ controller, spotify, log });
+await spotify.init();
 let stopping = false, player;
 
 function every(ms, job) {
@@ -39,6 +52,8 @@ const link = createLink({ ...config, page: web.page(), log, adb: async args => (
 const whileWatched = job => () => controller.watching() ? job() : undefined;
 every(1500, whileWatched(controller.poll.hardware));
 every(3000, whileWatched(controller.poll.devices));
+every(5000, whileWatched(controller.poll.sessions));
+every(() => controller.screen() === 'music' ? 4000 : 20000, whileWatched(() => spotify.poll().catch(() => {}))); // failures show on the screen
 every(4000, whileWatched(controller.poll.webcam));
 every(() => controller.activeCall() ? 500 : 1500, whileWatched(() => controller.poll.calls()));
 every(4000, link.keep);

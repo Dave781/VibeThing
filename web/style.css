@@ -8,6 +8,7 @@ button:active { background: var(--press); } button:focus { outline: 0; } button:
 nav { display: grid; grid-template-columns: repeat(5, 160px); height: 58px; }
 nav button { background: none; border-radius: 0 0 14px 14px; color: var(--sage); }
 nav button.on { background: var(--brass); color: var(--ink); }
+#badge { display: none; min-width: 30px; height: 30px; margin-left: 8px; padding: 0 8px; border-radius: 15px; background: var(--muted); color: var(--ink); font-size: 22px; line-height: 30px; font-style: normal; vertical-align: 2px; } #badge.on { display: inline-block; }
 #micflag { display: flex; align-items: center; justify-content: center; color: var(--sage); }
 #micflag.muted { color: var(--muted); } #micflag.live { color: var(--ivory); }
 main { position: absolute; left: 24px; top: 78px; width: 492px; height: 382px; }
@@ -26,21 +27,37 @@ p { color: var(--sage); }
 #choices b { font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #choices small { flex: none; margin-left: 12px; font-size: 20px; color: var(--sage); }
 #choices .on { background: var(--brass); color: var(--ink); } #choices .on small { color: var(--ink); }
 #track { display: flex; height: 176px; margin-bottom: 14px; }
-#art { width: 176px; height: 176px; margin-right: 20px; border-radius: 6px; background: var(--panel) center / cover; flex: none; }
+#art { width: 176px; height: 176px; margin-right: 20px; border-radius: 4px; background: var(--panel) center / cover; flex: none; }
 #words { min-width: 0; padding-top: 8px; } #title { height: auto; max-height: 82px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-#artist { margin-top: 8px; max-height: 62px; overflow: hidden; }
-#music .row button { height: 104px; } #speaker { width: 100%; height: 72px; margin-top: 14px; } #speaker.muted { background: var(--muted); color: var(--ink); }
-#lamp { width: 100%; height: 158px; margin: 12px 0 22px; font-size: 44px; } #lamp.lit { color: var(--ink); }
+#artist { margin-top: 8px; color: var(--ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #source { margin-top: 4px; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#music .row button { padding: 0; font-size: 24px; } #transport button { height: 104px; } #more { margin-top: 14px; } #more button { height: 72px; } #like.set { background: var(--brass); color: var(--ink); } #speaker.muted { background: var(--muted); color: var(--ink); }
+#lamp { width: 100%; height: 150px; margin: 14px 0 20px; font-size: 44px; } #lamp.lit { color: var(--ink); }
 label { display: block; height: 34px; color: var(--sage); }
 input[type=range] { -webkit-appearance: none; width: 100%; height: 72px; border-radius: 10px; background: var(--panel); outline: 0; overflow: hidden; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 72px; border-radius: 10px; background: var(--ivory); border: 4px solid var(--ground); }
 #warmth { height: 88px; background: linear-gradient(90deg, #ffb765, #fff0d8 55%, #cfe2ff); } #warmth::-webkit-slider-thumb { height: 88px; background: var(--ink); }
-#camera .row { margin: 12px 0 18px; } #camera .row button { height: 84px; } #camera .row button.set { background: var(--brass); color: var(--ink); }
+#camera .row { margin: 14px 0 16px; } #camera .row button { height: 76px; } #camera .row button.set { background: var(--brass); color: var(--ink); }
 #cambright { height: 58px; margin-bottom: 14px; } #camcontrast { height: 58px; } #cambright::-webkit-slider-thumb, #camcontrast::-webkit-slider-thumb { height: 58px; }
 #dial { position: absolute; right: 0; top: 56px; width: 290px; height: 424px; pointer-events: none; }
 #ticks line { stroke: var(--panel); stroke-width: 7; stroke-linecap: round; } #ticks line.lit { stroke: var(--brass); }
-#dial.idle #ticks line.lit { stroke: var(--sage); }
+#dial.idle #ticks line.lit { stroke: var(--sage); } #dial.alert #ticks line.lit { stroke: var(--muted); }
 #reading { position: absolute; left: 118px; right: 12px; top: 134px; text-align: center; }
 #reading b { display: block; font-size: 84px; line-height: 84px; font-weight: normal; } #reading span { display: block; } #reading small { display: block; font-size: 21px; color: var(--sage); margin-top: 6px; }
 #note { position: absolute; left: 24px; bottom: 20px; width: 492px; padding: 16px 20px; border-radius: 10px; background: var(--ivory); color: var(--ink); display: none; }
 #note.on { display: block; }
+/* sessions */
+#rows { height: 100%; overflow: hidden; } #rows button { display: block; position: relative; width: 100%; height: 88px; margin-bottom: 10px; padding: 0 104px 0 18px; text-align: left; }
+#rows b { display: block; font-size: 26px; font-weight: normal; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rows small { display: block; font-size: 21px; line-height: 28px; color: var(--sage); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #rows .waiting small { color: var(--muted); }
+#rows i { position: absolute; right: 18px; top: 13px; font-size: 21px; line-height: 34px; font-style: normal; color: var(--sage); }
+#rows .on { background: var(--brass); color: var(--ink); } #rows .on small, #rows .on i { color: var(--ink); }
+#clear { display: none; padding-top: 108px; } #clear p { margin-top: 8px; line-height: 1.35; }
+#alert { position: absolute; left: 24px; bottom: 20px; width: 492px; height: 88px; padding: 0 18px; text-align: left; background: var(--ivory); color: var(--ink); display: none; } #alert.on { display: block; } #alert:active { background: var(--brass); }
+#alert b { display: block; font-weight: normal; font-size: 26px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #alert small { display: block; font-size: 21px; line-height: 28px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; height: 48px; padding: 4px; border-radius: 10px; background: var(--panel); } .seg button { background: none; border-radius: 6px; color: var(--sage); font-size: 24px; } .seg .on { background: var(--ivory); color: var(--ink); }
+/* the Spotify pages, which open on the Mac */
+html.mac { width: auto; height: auto; overflow: auto; }
+body.mac { width: auto; max-width: 620px; height: auto; margin: 0 auto; padding: 72px 24px; overflow: auto; font-size: 20px; line-height: 1.5; user-select: text; } html { background: var(--ground); }
+.mac h1 { height: auto; margin-bottom: 12px; } .mac ol { padding-left: 24px; margin: 24px 0; } .mac li { margin-bottom: 10px; } .mac a { color: var(--brass); } .mac code { background: var(--panel); padding: 2px 8px; border-radius: 4px; font-size: 18px; }
+.mac label { height: auto; } .mac input { display: block; width: 100%; margin: 6px 0 16px; padding: 12px 14px; border: 2px solid var(--panel); border-radius: 10px; background: #0d2420; color: var(--ivory); font: 20px ui-monospace, monospace; } .mac input:focus { border-color: var(--brass); outline: 0; }
+.mac form button { padding: 14px 22px; background: var(--brass); color: var(--ink); } .mac form button:focus { outline: 3px solid var(--ivory); outline-offset: 2px; } #problem { margin-top: 16px; }

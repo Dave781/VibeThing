@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Controller</title><link rel="stylesheet" href="/style.css"></head>
 <body>
-<nav id="tabs"><button data-tab="calls">Calls</button><button data-tab="music">Music</button><button data-tab="light">Light</button><button data-tab="camera">Camera</button><div id="micflag"></div></nav>
+<nav id="tabs"><button data-tab="sessions">Sessions<i id="badge"></i></button><button data-tab="calls">Calls</button><button data-tab="music">Music</button><button data-tab="desk">Desk</button><div id="micflag"></div></nav>
 <main>
+  <section id="sessions"><div id="rows"></div><div id="clear"><h1>Nothing needs you</h1><p>Claude and Codex sessions show up here when they finish or ask you something.</p></div></section>
   <section id="calls">
     <h1 id="callname"></h1>
     <div id="incall"><button id="mic" data-call="mic"></button>
@@ -10,16 +11,16 @@
     <div id="devices" class="row"><button data-pick="mic"><small>Microphone</small><b id="micname"></b></button><button data-pick="camera"><small>Camera</small><b id="cameraname"></b></button></div>
   </section>
   <section id="music">
-    <div id="track"><div id="art"></div><div id="words"><h1 id="title"></h1><p id="artist"></p></div></div>
-    <div class="row"><button data-media="previous">Previous</button><button data-media="play" id="play"></button><button data-media="next">Next</button></div>
-    <button id="speaker"></button>
+    <div id="track"><div id="art"></div><div id="words"><h1 id="title"></h1><p id="artist"></p><p id="source"></p></div></div>
+    <div class="row" id="transport"><button data-media="previous">Previous</button><button data-media="play" id="play"></button><button data-media="next">Next</button><button id="like"></button></div>
+    <div class="row" id="more"><button data-pick="playlist">Playlists</button><button data-pick="player">Devices</button><button id="connect"></button><button id="speaker"></button></div>
   </section>
   <section id="light">
-    <h1 id="lightname"></h1><button id="lamp"></button>
-    <label for="warmth" id="warmthname"></label><input id="warmth" type="range" min="2700" max="6500" step="100">
+    <div class="seg"><button data-desk="light" class="on">Light</button><button data-desk="camera">Webcam</button></div>
+    <button id="lamp"></button><label for="warmth" id="warmthname"></label><input id="warmth" type="range" min="2700" max="6500" step="100">
   </section>
   <section id="camera">
-    <h1 id="camname"></h1>
+    <div class="seg"><button data-desk="light">Light</button><button data-desk="camera" class="on">Webcam</button></div>
     <div class="row"><button id="autofocus"></button><button id="autowhite"></button></div>
     <label for="cambright" id="cambrightname"></label><input id="cambright" type="range">
     <label for="camcontrast" id="camcontrastname"></label><input id="camcontrast" type="range">
@@ -27,5 +28,6 @@
   <section id="picker"><h1 id="pickname"></h1><div id="choices"></div></section>
 </main>
 <aside id="dial"><svg viewBox="0 0 290 424" width="290" height="424"><g id="ticks"></g></svg><div id="reading"><b id="value"></b><span id="what"></span><small id="press"></small></div></aside>
+<button id="alert"><b id="alerttitle"></b><small id="alertwhy"></small></button>
 <div id="note" role="status"></div>
 <script src="/app.js"></script></body></html>

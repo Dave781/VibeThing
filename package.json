@@ -1,13 +1,13 @@
 {
   "name": "car-thing-controller",
   "version": "1.0.0",
-  "description": "Turns a Spotify Car Thing into a desk controller for calls, music, lights, and webcams on a Mac",
+  "description": "Turns a Spotify Car Thing into a desk controller for Claude and Codex sessions, calls, music, lights, and webcams on a Mac",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=24" },
   "scripts": {
     "build": "./build.sh",
-    "start": "node server.mjs",
+    "start": "node --no-warnings server.mjs",
     "test": "npm run test:unit && npm run test:native && npm run test:e2e",
     "test:unit": "node --test 'test/unit/*.test.mjs'",
     "test:native": "test/native/run.sh",

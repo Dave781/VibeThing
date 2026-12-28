@@ -6,22 +6,29 @@ import path from 'node:path';
 import { createHelper } from '../../lib/helper.mjs';
 import { createController } from '../../lib/controller.mjs';
 import { createWeb } from '../../lib/web.mjs';
+import { createSpotify } from '../../lib/spotify.mjs';
+import { fakeSpotify, fakeVault } from '../fakes/spotify.mjs';
 import { openBrowser } from './browser.mjs';
 
 export const ZOOM = { running: true, inCall: true, muted: false, camera: true, hand: false };
-export function useController() {
-  const x = { opened: [] }; let timer;
+// start: which top button to press first. spotify: true begins signed in.
+export function useController({ start = '1', spotify = false } = {}) {
+  const x = { opened: [], urls: [], list: [], seen: [], connects: [] }; let timer;
   before(async () => { x.mac = createHelper(process.execPath, [path.join(import.meta.dirname, '../fakes/helper.mjs')]); x.b = await openBrowser(); });
   after(async () => { await x.b?.close(); x.mac?.stop(); });
   beforeEach(async () => {
-    await x.mac.send('test.set', { reset: true, values: {} }); x.opened.length = 0;
-    x.controller = createController({ hw: x.mac, calls: x.mac, openApp: async a => x.opened.push(a) }); x.web = createWeb({ controller: x.controller });
+    await x.mac.send('test.set', { reset: true, values: {} }); for (const k of ['opened', 'urls', 'seen', 'connects']) x[k].length = 0; x.list = [];
+    x.api = fakeSpotify(); x.spotify = createSpotify({ clientId: spotify ? 'a'.repeat(32) : null, redirect: 'http://127.0.0.1/spotify/callback', vault: fakeVault(spotify ? 'refresh0' : null), fetch: x.api.fetch, onChange: () => x.controller?.push() }); await x.spotify.init();
+    const sessions = { read: async () => x.list.filter(s => !x.seen.includes(s.id)), markSeen: id => x.seen.push(id), setFront() {} };
+    x.controller = createController({ hw: x.mac, calls: x.mac, sessions, spotify: x.spotify, connectSpotify: async id => x.connects.push(id), openApp: async a => x.opened.push(a), openUrl: async u => x.urls.push(u) });
+    x.web = createWeb({ controller: x.controller, spotify: x.spotify, fetch: x.api.fetch }); if (spotify) await x.spotify.poll();
     await x.web.listen(0); await x.refresh(); timer = setInterval(() => x.controller.poll.calls(), 200);
-    await x.b.goto(x.web.page()); await x.b.sees('#value', '50'); x.b.errors.length = 0;
+    await x.b.goto(x.web.page()); await x.b.sees('#what', 'All clear'); x.b.errors.length = 0; if (start !== '1') await x.b.key(start);
   });
   afterEach(async () => { clearInterval(timer); const errors = [...x.b.errors]; await x.b.goto('about:blank'); await x.web.close(); assert.deepEqual(errors, [], 'no errors on the page'); });
   x.refresh = async () => { await x.controller.poll.hardware(); await x.controller.poll.devices(); await x.controller.poll.calls(1); };
   x.set = async values => { await x.mac.send('test.set', { values }); await x.refresh(); };
+  x.show = async list => { x.list = list; await x.controller.poll.sessions(); };
   x.log = async cmd => (await x.mac.send('test.log')).filter(e => e.cmd === cmd);
   return x;
 }

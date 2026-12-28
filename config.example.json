@@ -1,5 +1,7 @@
 {
   "adb": "adb",
+  "claude": "claude",
   "serial": null,
-  "port": 8790
+  "port": 8790,
+  "spotifyClientId": null
 }

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" class="mac">
+<head><meta charset="utf-8"><title>Connect Spotify</title><link rel="stylesheet" href="/style.css"></head>
+<body class="mac">
+  <h1>Connect Spotify</h1>
+  <p>Spotify gives each person their own Client ID for apps like this one. You need Spotify Premium, and it takes about two minutes.</p>
+  <ol>
+    <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">Spotify developer dashboard</a> and create an app. Any name works.</li>
+    <li>For Redirect URI, enter <code id="redirect"></code></li>
+    <li>For the API, choose Web API, then save.</li>
+    <li>Copy the Client ID from the app's settings and paste it here. You don't need the client secret.</li>
+  </ol>
+  <form id="form"><label for="id">Client ID</label><input id="id" autocomplete="off" spellcheck="false" required pattern="[0-9a-fA-F]{32}"><button>Continue to Spotify</button></form>
+  <p id="problem" role="alert"></p>
+  <script>
+    document.getElementById('redirect').textContent = location.origin + '/spotify/callback';
+    var box = document.getElementById('id'), problem = document.getElementById('problem');
+    box.oninput = function () { box.setCustomValidity(/^[0-9a-f]{32}$/i.test(box.value.trim()) ? '' : 'A Client ID is 32 letters and numbers.'); };
+    document.getElementById('form').onsubmit = function (e) {
+      e.preventDefault();
+      fetch('/do', { method: 'POST', headers: { 'x-key': location.hash.slice(1) }, body: JSON.stringify({ do: 'spotify', what: 'connect', clientId: box.value.trim() }) })
+        .then(function (r) { problem.textContent = r.ok ? 'Spotify is opening in a new tab. Choose Agree there.' : 'This page is out of date. Open it again from the Car Thing.'; })
+        .catch(function () { problem.textContent = 'The controller is not running. Start it and try again.'; });
+    };
+  </script>
+</body>
+</html>
