@@ -15,13 +15,13 @@ test('muting shows as pending, then muted, from the knob and from the mute butto
 });
 test('a mute made on the Mac shows up by itself', async () => { await x.set({ zoom: ZOOM }); await x.b.sees('#mic', 'Mic is live'); await x.mac.send('test.set', { values: { zoom: { ...ZOOM, muted: true } } }); await x.b.sees('#mic', 'Muted'); });
 test('camera and hand buttons follow the call', async () => {
-  await x.set({ zoom: ZOOM }); await x.b.sees('#cam', 'Stop camera'); await x.b.tap('#cam'); await x.b.sees('#cam', 'Start camera'); await x.b.tap('#hand'); await x.b.sees('#hand', 'Lower hand');
+  await x.set({ zoom: ZOOM }); await x.b.sees('#cam', 'Stop camera'); await settled(); await x.b.tap('#cam'); await x.b.sees('#cam', 'Start camera'); await x.b.tap('#hand'); await x.b.sees('#hand', 'Lower hand');
 });
 test('leaving a call takes two taps, and one tap wears off', async () => {
-  await x.set({ zoom: ZOOM }); await x.b.sees('#callname', 'Zoom call'); await x.b.tap('#leave'); await x.b.sees('#leave', 'Tap again to leave'); await x.b.sees('#leave', 'Leave'); assert.equal((await x.log('call')).length, 0);
+  await x.set({ zoom: ZOOM }); await x.b.sees('#callname', 'Zoom call'); await settled(); await x.b.tap('#leave'); await x.b.sees('#leave', 'Tap again to leave'); await x.b.sees('#leave', 'Leave'); assert.equal((await x.log('call')).length, 0);
   await x.b.tap('#leave'); await x.b.tap('#leave'); await x.b.sees('#callname', 'No call right now');
 });
-test('a button the call app refuses says so and does not change', async () => { await x.set({ zoom: ZOOM, refuse: ['call'] }); await x.b.sees('#mic', 'Mic is live'); await x.b.tap('#mic'); await x.b.sees('#note', 'The call app did not confirm that. Check the call window.'); await x.b.sees('#mic', 'Mic is live'); });
+test('a button the call app refuses says so and does not change', async () => { await x.set({ zoom: ZOOM, refuse: ['call'] }); await x.b.sees('#mic', 'Mic is live'); await settled(); await x.b.tap('#mic'); await x.b.sees('#note', 'The call app did not confirm that. Check the call window.'); await x.b.sees('#mic', 'Mic is live'); });
 test('a microphone can be picked with the knob', async () => {
   await x.b.tap('[data-pick=mic]'); await x.b.sees('#pickname', 'Choose a microphone'); await x.b.sees('#choices .on b', 'Desk mic'); await x.b.knob(1); await x.b.sees('#choices .on b', 'Laptop mic');
   await x.b.key('Enter'); await x.b.sees('#micname', 'Laptop mic'); assert.equal((await x.log('volume')).length, 0, 'the knob did not change the volume');

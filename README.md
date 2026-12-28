@@ -29,7 +29,9 @@ Press Control-C to stop. The Car Thing goes back to its standby page.
 | Press knob | Open it on the Mac | Mute mic | Play or pause | Light on or off, or zoom to 1.0x | Done |
 
 - The button by the knob goes back one screen at a time, and so does Back on the screen. In a list, it closes the list first.
-- During a call, the fifth button mutes the microphone from any screen. The label under it always says what it does. For a second after a call starts or ends it ignores presses, so reaching for Settings cannot unmute you.
+- Joining a Zoom or Teams call opens Calls, once per call. Press the button by the knob to go back to where you were.
+- During a call, the fifth button mutes the microphone from any screen. The label under it always says what it does.
+- Call buttons ignore presses for a second after a call starts, so a press meant for something else cannot unmute you.
 - After two minutes without use, it returns to Sessions, unless you are in a call.
 - On Calls, tap Microphone or Camera to choose another one. Leave needs two taps.
 

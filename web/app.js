@@ -28,10 +28,21 @@
   function goDesk() { var here = at === 'light' || at === 'camera'; go(here && !pick ? (at === 'light' ? 'camera' : 'light') : desk); } // the same button again switches between the two
   function back() { if (pick) { pick = null; draw(); } else open(trail.length ? trail.pop() : 'sessions'); }
   function button(n) { if (n === 0 && s && (fresh('waiting') || fresh('finished'))) { act({ do: 'clear' }); hideAlert(); } if (n === 3) goDesk(); else go(['sessions', 'calls', 'music'][n]); }
-  // The fifth top button does what the label under it says. Right after a call starts or ends it changes job, so a press
-  // meant for the old one is ignored. Otherwise reaching for Settings could unmute you.
-  var cornerJob = null, cornerChanged = 0;
-  function watchCorner() { var job = call() ? 'mic' : 'settings'; if (cornerJob && job !== cornerJob) cornerChanged = Date.now(); cornerJob = job; }
+  // Joining a call opens its controls, once. Moving to another screen afterward is up to you. Call detection can blink,
+  // so the same app dropping out for under ten seconds is still the same call.
+  // The buttons change job at that moment, so call presses are ignored for a second. Otherwise a tap meant for
+  // something else could unmute you.
+  var cornerJob = null, cornerChanged = 0, callApp = null, lastApp = null, leftAt = 0;
+  function watchCall() {
+    var app = s.zoom.inCall ? 'zoom' : s.teams.inCall ? 'teams' : null, job = app ? 'mic' : 'settings', first = cornerJob === null;
+    cornerJob = job; if (app === callApp) return; if (app || !first) cornerChanged = Date.now();
+    if (!app) leftAt = Date.now(); else if (app !== lastApp || Date.now() - leftAt > 10000) go('calls');
+    callApp = app; if (app) lastApp = app;
+  }
+  function pressCall(what) {
+    if (Date.now() - cornerChanged < 1000) return note('Your call just started. Press again.');
+    act({ do: 'call', what: what }, CALLFAIL);
+  }
   function corner() {
     if (Date.now() - cornerChanged < 1000) return note(cornerJob === 'mic' ? 'That button is your mic now.' : 'That button is Settings now.');
     if (call()) mic(); else go('settings');
@@ -171,7 +182,7 @@
   }
 
   var CALLFAIL = 'The call app did not confirm that. Check the call window.';
-  function mic() { if (call()) act({ do: 'call', what: 'mic' }, CALLFAIL); else note('You are not in a call.'); }
+  function mic() { if (call()) pressCall('mic'); else note('You are not in a call.'); }
   function press() {
     if (!s) return;
     if (pick) return choose(pick.at);
@@ -209,13 +220,13 @@
   $('alert').onclick = function () { var id = alertId; hideAlert(); if (id) openSession(id); };
   $('like').onclick = function () { act({ do: 'spotify', what: 'like' }); };
   $('connect').onclick = function () { act({ do: 'spotify', what: 'connect' }).then(function (ok) { if (ok) note('Finish connecting Spotify on your Mac.'); }); };
-  all('[data-call]').forEach(function (b) { b.onclick = function () { act({ do: 'call', what: b.dataset.call }, CALLFAIL); }; });
+  all('[data-call]').forEach(function (b) { b.onclick = function () { pressCall(b.dataset.call); }; });
   all('[data-pick]').forEach(function (b) { b.onclick = function () { openPicker(b.dataset.pick); }; });
   all('[data-open]').forEach(function (b) { b.onclick = function () { act({ do: 'open', app: b.dataset.open }); }; });
   all('[data-media]').forEach(function (b) { b.onclick = function () { act({ do: 'media', key: b.dataset.media }); }; });
   $('leave').onclick = function () { // two taps, so a brush of the screen never drops a call
     clearTimeout(leaveTimer); var reset = function () { cls('leave', ''); text('leave', 'Leave'); };
-    if ($('leave').className === 'sure') { reset(); act({ do: 'call', what: 'leave' }, CALLFAIL); } else { cls('leave', 'sure'); text('leave', 'Tap again to leave'); leaveTimer = setTimeout(reset, 3000); }
+    if ($('leave').className === 'sure') { reset(); pressCall('leave'); } else { cls('leave', 'sure'); text('leave', 'Tap again to leave'); leaveTimer = setTimeout(reset, 3000); }
   };
   $('speaker').onclick = function () { act({ do: 'mute' }, 'This speaker cannot be muted.'); };
   $('lamp').onclick = function () { act({ do: 'light', on: !s.litra.on }, 'The light did not respond.'); };
@@ -225,7 +236,7 @@
     el.onchange = function () { setTimeout(function () { dragging = null; }, 600); };
   });
   var es = new EventSource('/events?k=' + encodeURIComponent(key));
-  es.onmessage = function (e) { s = JSON.parse(e.data); watchSessions(); watchCorner(); draw(); };
+  es.onmessage = function (e) { s = JSON.parse(e.data); watchSessions(); watchCall(); draw(); };
   es.onerror = function () { note('Waiting for the Mac.'); };
   open('sessions');
 })();
