@@ -44,13 +44,13 @@ With Node 24 and `adb` on your PATH, `npm run install-app:windows` should build 
 
 ## Controls
 
-The icons along the top are Sessions, Calls, Music, Desk, and Settings, each under its button. During a call, the last one is the microphone, and turns red with a line through it when you are muted.
+The icons along the top are Sessions, Calls, Music, Desk, and Settings, each under its button. During a call, the last one is the microphone, and turns red with a line through it when you are muted. Icon buttons keep their names for screen readers.
 
 | Control | Sessions | Calls | Music | Desk | Settings |
 |---|---|---|---|---|---|
-| Top button | 1 | 2 | 3, and again for Spotify | 4, and again for the next page: light, webcam, settings | 5, or in Desk during a call |
+| Top button | 1 | 2 | 3, and again for Spotify | 4, and again for the next page: lamp, webcam, settings | 5, or in Desk during a call |
 | Turn knob | Choose a session | Volume | Volume | Brightness or zoom | Try a color scheme |
-| Press knob | Open it on the Mac | Mute mic | Play or pause | Light on or off, or zoom to 1.0x | Done |
+| Press knob | Open it on the Mac | Mute mic | Play or pause | Lamp on or off, or zoom to 1.0x | Done |
 
 - The button by the knob goes back one screen at a time, and so does the arrow on the screen. In a list, it closes the list first.
 - Joining a Zoom or Teams call opens Calls, once per call. Press the button by the knob to go back to where you were.
@@ -115,12 +115,13 @@ Choose Auto, Light, or Dark in Settings, which is the fifth button, or the last 
 
 | Scheme | Mode | For |
 |---|---|---|
-| Harbor (default) | Dark | Most rooms |
+| Violet light (default) | Light | Bright rooms. White, with purple for what is selected. |
+| Violet dark (default) | Dark | The matching half. Near black, with lavender for what is selected. |
+| Harbor | Dark | Most rooms. Navy and pale blue. |
 | Lamplight | Dark | The original green |
 | Night | Dark | Dark rooms. Black, with dim, warm text. |
-| Violet (default) | Light | Bright rooms. White, with purple for what is selected. |
 
-Status colors are the Claude app's own, and are the same in every scheme: amber needs you, blue finished, gray is working. Red is only for a muted microphone or speaker, and for confirming Leave.
+Status colors are the Claude app's own, and are the same in every scheme: amber needs you, blue finished, gray is working. Red is only for a muted microphone or speaker, and for Leave.
 
 `npm run test:unit` checks every scheme. Text must meet a contrast of 4.5 to 1, and 7 to 1 for main text. The colors for finished and needs you, and for Claude and Codex, must also stay apart for normal vision and three kinds of color blindness. To add a scheme, add it to `web/themes.css`, `THEMES` in `lib/controller.mjs`, and the settings section of `web/index.html`.
 

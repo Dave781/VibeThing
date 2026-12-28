@@ -8,6 +8,8 @@
   // ---------- small helpers
   const el = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text });
   const text = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  // A button with an icon keeps its words for screen readers, and touch.js reads them to notice that its job changed.
+  const word = (id, t) => text(id + 'word', t), icon = (id, name) => { const u = $(id + 'icon'); if (u.getAttribute('href') !== '#i-' + name) u.setAttribute('href', '#i-' + name); };
   const mark = (e, c) => { if (e.className !== c) e.className = c; }, cls = (id, c) => mark($(id), c);
   const show = (id, yes) => { $(id).style.display = yes ? '' : 'none'; };
   const light = (name, now) => all(`button[data-${name}]`).forEach(b => mark(b, b.dataset[name] === now ? 'on' : ''));
@@ -20,7 +22,7 @@
       .then(r => { if (!r.ok) note(r.message || fail); return r.ok; }).catch(() => note('The computer is not responding.'));
   }
   const setting = (name, value) => act({ do: 'setting', name, value });
-  const lamp = o => act({ do: 'light', ...o }, 'The light did not respond.');
+  const lamp = o => act({ do: 'light', ...o }, 'The lamp did not respond.');
   const webcam = (name, o) => act({ do: 'camera', name, ...o }, 'The webcam did not respond.');
 
   // ---------- the dial, filled from the bottom up, the way the knob's left edge travels when turned clockwise
@@ -173,7 +175,7 @@
     all('section').forEach(e => mark(e, e.id === (pick ? 'picker' : at) ? 'on' : ''));
     light('tab', direct ? '' : DESK.includes(at) ? 'desk' : at); cls('back', pick || trail.length || at !== 'sessions' ? 'on' : '');
     const urgent = count(x => x.fresh && x.status === 'waiting'), ended = count(x => x.fresh && done(x)); text('dot', String(urgent || ended || '')); cls('dot', urgent ? 'urgent' : ended ? 'done' : '');
-    const c = call(), wait = micWait(); text('cornerword', !c ? 'Settings' : wait || (c.muted ? 'Mic muted' : 'Mic live')); cls('corner', !c ? (direct ? 'on' : '') : wait ? 'wait' : c.muted ? 'muted' : 'live');
+    const c = call(), wait = micWait(); icon('corner', !c ? 'gear' : c.muted && !wait ? 'mute' : 'mic'); word('corner', !c ? 'Settings' : wait || (c.muted ? 'Mic muted' : 'Mic live')); cls('corner', !c ? (direct ? 'on' : '') : wait ? 'wait' : c.muted ? 'muted' : 'live');
   }
   const micWait = () => call() && s.pending.mic && (call().muted ? 'Unmuting' : 'Muting');
   const HELP = { // the first thing that needs fixing
@@ -187,9 +189,9 @@
     text('callname', !c ? 'No call right now' : callApp === 'zoom' ? 'Zoom call' : 'Teams call'); show('incall', c); show('nocall', !c);
     text('callhelp', HELP[s.trusted ? s.calendar : 'trust']); show('callhelp', $('callhelp').textContent);
     if (c) {
-      text('mic', micwait || (c.muted ? 'Muted' : 'Mic is live')); cls('mic', micwait ? 'wait' : c.muted ? 'muted' : '');
-      text('cam', c.camera === undefined ? 'Camera' : wait.cam ? (c.camera ? 'Stopping' : 'Starting') : c.camera ? 'Stop camera' : 'Start camera'); cls('cam', c.camera === false ? 'off' : '');
-      text('hand', c.hand ? 'Lower hand' : 'Raise hand'); cls('hand', c.hand ? 'up' : '');
+      icon('mic', c.muted && !micwait ? 'mute' : 'mic'); word('mic', micwait || (c.muted ? 'Muted' : 'Mic is live')); cls('mic', micwait ? 'wait' : c.muted ? 'muted' : '');
+      icon('cam', c.camera === false ? 'novideo' : 'video'); word('cam', c.camera === undefined ? 'Camera' : wait.cam ? (c.camera ? 'Stopping' : 'Starting') : c.camera ? 'Stop camera' : 'Start camera'); cls('cam', wait.cam ? 'wait' : c.camera === false ? 'off' : '');
+      word('hand', c.hand ? 'Lower hand' : 'Raise hand'); cls('hand', wait.hand ? 'wait' : c.hand ? 'up' : '');
     }
     text('micname', wait.usemic ? 'Switching' : inUse(s.devices.mics) || 'None');
     const cameras = s.devices.cameras; $('pickcamera').disabled = !zoom || !cameras.length; text('cameraname', wait.usecamera ? 'Switching' : !zoom ? 'In Zoom calls only' : cameras.length ? inUse(cameras) || 'Off' : 'Choose it in Zoom'); // Windows lists none
@@ -200,13 +202,13 @@
     text('artist', (!off && t.title && t.artist) || '');
     text('source', spotify ? sp.problem || (t.title ? 'Spotify' + (sp.device ? ' on ' + sp.device.name : '') : '') : (t.title && t.app) || '');
     $('art').style.backgroundImage = !t.art ? '' : spotify ? url('cover', t.uri) : url('art', t.art);
-    text('play', playing() ? 'Pause' : 'Play'); show('transport', !off); show('more', !off); show('connect', off);
-    show('speaker', !spotify); text('speaker', s.output.muted ? 'Muted' : 'Mute'); cls('speaker', s.output.muted ? 'muted' : '');
-    ['like', 'playlists', 'players'].forEach(id => show(id, spotify)); $('like').disabled = !t.title; text('like', t.liked ? 'Liked' : 'Like'); cls('like', t.liked ? 'set' : '');
+    icon('play', playing() ? 'pause' : 'play'); word('play', playing() ? 'Pause' : 'Play'); show('transport', !off); show('more', !off); show('connect', off);
+    show('speaker', !spotify); icon('speaker', s.output.muted ? 'silent' : 'volume'); word('speaker', s.output.muted ? 'Muted' : 'Mute'); cls('speaker', s.output.muted ? 'muted' : '');
+    ['like', 'playlists', 'players'].forEach(id => show(id, spotify)); $('like').disabled = !t.title; icon('like', t.liked ? 'liked' : 'like'); word('like', t.liked ? 'Liked' : 'Like'); cls('like', t.liked ? 'set' : '');
   }
   function drawLight() {
     const l = s.litra;
-    $('lamp').disabled = $('warmth').disabled = !l.connected; text('lamp', !l.connected ? 'Light not plugged in' : l.on ? 'Light is on' : 'Turn light on'); cls('lamp', l.on ? 'lit' : '');
+    $('lamp').disabled = $('warmth').disabled = !l.connected; text('lamp', !l.connected ? 'Lamp not plugged in' : l.on ? 'Lamp is on' : 'Turn lamp on'); cls('lamp', l.on ? 'lit' : '');
     $('lamp').style.background = !l.on ? '' : l.temperature < 4030 ? '#ffc885' : l.temperature < 5550 ? '#fff0d8' : '#dbe8ff'; // the color of the light itself
     if (l.connected && dragging !== 'warmth') $('warmth').value = l.temperature; text('warmthname', l.connected ? `Warmth, ${l.temperature} K` : 'Warmth');
   }
@@ -263,8 +265,8 @@
   onTap('#schemes button', d => paint(d.theme)); onTap('[data-mode]', d => { themeUntil = 0; clearTimeout(themeTimer); setting('mode', d.mode); }); onTap('[data-sort]', d => { sel = {}; setting('sort', d.sort); });
   onTap('#alert', () => { const id = alertId; hideAlert(); openSession(id); }); onTap('#meeting', clearMeeting); onTap('[data-source]', d => { source = d.source; draw(); });
   onTap('#leave', () => { // two taps, so a brush of the screen never drops a call
-    const sure = $('leave').className === 'sure', reset = () => { cls('leave', ''); text('leave', 'Leave'); }; clearTimeout(leaveTimer);
-    if (sure) { reset(); pressCall('leave'); } else { cls('leave', 'sure'); text('leave', 'Tap again to leave'); leaveTimer = setTimeout(reset, 3000); }
+    const sure = $('leave').className === 'sure', say = (short, long) => { $('leave').dataset.word = short; word('leave', long); }, reset = () => { cls('leave', ''); say('Leave', 'Leave'); }; clearTimeout(leaveTimer);
+    if (sure) { reset(); pressCall('leave'); } else { cls('leave', 'sure'); say('Tap again', 'Tap again to leave'); leaveTimer = setTimeout(reset, 3000); }
   });
   onTap('#like', () => act({ do: 'spotify', what: 'like' })); onTap('#connect', connect);
   onTap('#speaker', () => act({ do: 'mute' }, 'This speaker cannot be muted.')); onTap('#lamp', PRESS.light);

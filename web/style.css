@@ -15,8 +15,7 @@ p { color: var(--quiet); }
 /* top row, one label under each of the five top buttons */
 nav { display: grid; grid-template-columns: repeat(5, 150px); grid-gap: 10px; height: 62px; padding: 0 5px; }
 nav button { padding: 0; background: none; border-radius: 0 0 14px 14px; color: var(--quiet); } nav button.on { background: var(--accent); color: var(--on-accent); }
-nav svg { display: block; width: 38px; height: 38px; margin: auto; fill: currentColor; } nav span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* the words are for screen readers */
-#corner .mic, #corner .mute, .live .gear, .muted .gear, .wait .gear { display: none; } #corner.live .mic, #corner.wait .mic, #corner.muted .mute { display: block; } /* in a call it is the mic */
+#icons { display: none; } nav svg, #incall svg, #music svg { display: block; width: 38px; height: 38px; margin: auto; fill: currentColor; } nav span, #incall .row span, #music .row span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* the words of an icon button are for screen readers */
 #corner.muted { color: var(--muted-text); } #corner.live { color: var(--text); }
 /* The dot: flashing amber when a session needs you, solid blue when one finished. Under one flash a second, in steps, because the device redraws every frame of a fade. */
 #dot { display: none; position: absolute; left: 4px; top: 6px; min-width: 28px; height: 28px; padding: 0 3px; border-radius: 14px; font-size: 20px; line-height: 28px; font-style: normal; text-align: center; box-shadow: 0 0 0 3px var(--ground); }
@@ -34,8 +33,8 @@ section { display: none; height: 100%; position: relative; } section.on { displa
 #rows small, #choices small { display: block; font-size: 21px; line-height: 27px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #rows .on, #choices .on { box-shadow: inset 0 0 0 4px var(--text); }
 
-/* sessions */
-#rows button { padding: 0 18px 0 54px; }
+/* sessions. One with nothing to check is quieter, so what needs checking stands out. */
+#rows button { padding: 0 18px 0 54px; } #rows .idle b { color: var(--quiet); }
 #rows .claude, #alert.claude { background: var(--claude); } #rows .codex, #alert.codex { background: var(--codex); } /* the bubble says which app it is */
 /* Status, with the Claude app's colors and shapes: an empty ring is idle, and a gray dot is working. A small amber dot is one you looked at but have not answered. */
 #rows i { position: absolute; left: 18px; top: 28px; width: 18px; height: 18px; border-radius: 9px; box-shadow: inset 0 0 0 3px var(--quiet); }
@@ -44,9 +43,11 @@ section { display: none; height: 100%; position: relative; } section.on { displa
 #clear { display: none; padding-top: 72px; }
 
 /* calls */
-#mic { width: 100%; height: 138px; margin: 8px 0 10px; font-size: 54px; background: var(--strong); color: var(--on-strong); }
+#mic { display: flex; align-items: center; justify-content: center; width: 100%; height: 138px; margin: 8px 0 10px; font-size: 54px; background: var(--strong); color: var(--on-strong); }
 #mic.muted, #leave.sure, #speaker.muted { background: var(--muted); color: var(--on-muted); } #mic.wait { background: var(--panel); color: var(--text); }
-#incall .row button { height: 114px; } #cam.off, #hand.up, #like.set, #camera .set { background: var(--soft); }
+#mic svg { width: 64px; height: 64px; margin: 0 18px 0 0; } #mic b { font-weight: normal; }
+#incall .row button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 114px; } #incall .row button::before { content: attr(data-word); order: 2; margin-top: 8px; font-size: 24px; } #incall .row svg { margin: 0; } #incall .wait svg { opacity: .4; } #leave { color: var(--muted-text); }
+#cam.off, #hand.up, #like.set, #camera .set { background: var(--soft); }
 #nocall { display: flex; flex-direction: column; height: 270px; padding-top: 10px; } #callhelp { padding-bottom: 12px; line-height: 1.35; } #nocall .row { flex: 1; }
 #devices { position: absolute; left: 0; right: 0; bottom: 0; } #devices button { height: 74px; padding: 0 16px; text-align: left; min-width: 0; }
 #devices small { display: block; font-size: 20px; color: var(--quiet); } #devices b { display: block; font-size: 22px; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -59,7 +60,7 @@ section { display: none; height: 100%; position: relative; } section.on { displa
 #art { width: 144px; height: 144px; margin-right: 20px; border-radius: 6px; background: var(--panel) center / cover; flex: none; }
 #words { min-width: 0; } #title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: auto; font-size: 32px; line-height: 38px; white-space: normal; }
 #artist, #source { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #artist { margin-top: 2px; color: var(--text); } #source { margin-top: 2px; font-size: 22px; }
-#transport button, #connect { height: 84px; } #more { margin-top: 10px; } #more button { height: 74px; } #connect { width: 100%; }
+#transport button, #connect { height: 84px; } #transport svg { width: 44px; height: 44px; } #play { background: var(--strong); color: var(--on-strong); } #more { margin-top: 10px; } #more button { height: 74px; } #connect { width: 100%; }
 
 /* light and webcam. The lamp and warmth colors show the light itself, so they stay the same in every scheme. */
 #lamp { width: 100%; height: 160px; margin: 10px 0 14px; font-size: 44px; } #lamp.lit { color: #10192a; }
@@ -69,11 +70,11 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 44px;
 #warmth { height: 118px; background: linear-gradient(90deg, #ffb765, #fff0d8 55%, #cfe2ff); } #warmth::-webkit-slider-thumb { height: 118px; background: #10192a; border-color: #f5f7fa; }
 #camera .row { margin: 10px 0 12px; } #camera .row button { height: 74px; } #cambright { margin-bottom: 10px; }
 
-/* settings: each card is painted in its own scheme */
+/* settings: each card is painted in its own scheme. The matching light and dark pair comes first. */
 #modes { margin: 10px 0; }
-#schemes { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; }
-#schemes button { height: 123px; padding: 0 18px 34px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 3px var(--panel); }
-#schemes b { display: block; font-weight: normal; font-size: 28px; line-height: 34px; }
+#schemes { display: grid; grid-template-columns: repeat(6, 1fr); grid-gap: 10px; }
+#schemes button { grid-column: span 2; min-width: 0; height: 123px; padding: 0 18px 34px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 3px var(--panel); }
+#schemes button:nth-child(-n+2) { grid-column: span 3; } #schemes b { display: block; font-weight: normal; font-size: 26px; line-height: 34px; }
 #schemes div { display: flex; position: absolute; left: 18px; right: 18px; bottom: 14px; height: 20px; } #schemes i { flex: 1; margin-right: 6px; border-radius: 5px; } #schemes i:last-child { margin-right: 0; }
 #schemes i:nth-child(1) { background: var(--accent); } #schemes i:nth-child(2) { background: var(--strong); } #schemes i:nth-child(3) { background: var(--soft); } #schemes i:nth-child(4) { background: var(--claude); } #schemes i:nth-child(5) { background: var(--codex); }
 #schemes .on { box-shadow: inset 0 0 0 5px var(--accent); }

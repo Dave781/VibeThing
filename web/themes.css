@@ -5,7 +5,17 @@
 /* ground, panel: the background, and buttons on it. text, quiet: words. accent: where you are, the dial, and meetings.
    strong: the one that leads, or is chosen. soft: a button that is switched on. claude, codex: the bubble behind a session.
    muted: a muted mic or speaker, and confirming Leave. need-edge: the line around amber, which is hard to see on a light background. */
-:root, [data-theme=harbor] {
+[data-theme=violet] {
+  --ground: #ffffff; --panel: #e3e2e5; --text: #161026; --quiet: #474155; --accent: #8033eb; --on-accent: #ffffff;
+  --strong: #161026; --on-strong: #ffffff; --soft: #d7c1f7; --claude: #e8daf7; --codex: #e3eff8;
+  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303;
+}
+html, [data-theme=violetdark] {
+  --ground: #121110; --panel: #2f2f2e; --text: #f5f4f7; --quiet: #bcb9ba; --accent: #c29af6; --on-accent: #251742;
+  --strong: #f5f4f7; --on-strong: #161026; --soft: #4b2b7f; --claude: #35274e; --codex: #1d2a35;
+  --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
+}
+[data-theme=harbor] {
   --ground: #10192a; --panel: #20304a; --text: #f3f1ea; --quiet: #a9b8cf; --accent: #8fc7ff; --on-accent: #0d1626;
   --strong: #f3f1ea; --on-strong: #10192a; --soft: #34527d; --claude: #392d55; --codex: #1e2c3f;
   --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
@@ -13,15 +23,10 @@
 [data-theme=lamplight] {
   --ground: #12302b; --panel: #1c433b; --text: #f5f0e1; --quiet: #b3cbc0; --accent: #f0d9a0; --on-accent: #10231f;
   --strong: #f5f0e1; --on-strong: #10231f; --soft: #5b4d2d; --claude: #3a2f4b; --codex: #1d2638;
-  --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
+  --muted: #dc3c3d; --muted-text: #f49090; --need-edge: #fbb315;
 }
 [data-theme=night] {
   --ground: #000000; --panel: #1d1613; --text: #e6c8a8; --quiet: #ab9079; --accent: #8f7358; --on-accent: #000000;
   --strong: #c9ab8a; --on-strong: #120b06; --soft: #3a2c21; --claude: #2d233d; --codex: #1b2026;
   --muted: #dc3c3d; --muted-text: #f27370; --need-edge: #fbb315;
-}
-[data-theme=violet] {
-  --ground: #ffffff; --panel: #e3e2e5; --text: #161026; --quiet: #474155; --accent: #8033eb; --on-accent: #ffffff;
-  --strong: #161026; --on-strong: #ffffff; --soft: #d7c1f7; --claude: #e8daf7; --codex: #e3eff8;
-  --muted: #c83839; --muted-text: #c83839; --need-edge: #ae7303;
 }
