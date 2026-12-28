@@ -1,91 +1,103 @@
-/* Fixed 800x480, Chromium 69. Colors come from themes.css. */
+/* Fixed 800x480, Chromium 69. Colors come from themes.css.
+   The left side is one 60px row, then four slots of 74px (8 mm) with 10px between them. Lists, pickers, and messages all sit on those slots. */
 @font-face { font-family: Din; src: url(/din.ttf); }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { width: 800px; height: 480px; overflow: hidden; background: var(--ground); color: var(--text); font: 26px/1.2 Din, sans-serif; user-select: none; }
-button { font: inherit; color: var(--text); background: var(--panel); border: 0; border-radius: 10px; }
-button:active { background: var(--press); } button:focus { outline: 0; } button:disabled { opacity: .45; }
+button { position: relative; font: inherit; color: var(--text); background: var(--panel); border: 0; border-radius: 10px; }
+button:focus { outline: 0; } button:disabled, input:disabled { opacity: .45; }
+button[data-down]::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: inherit; background: currentColor; opacity: .3; } /* a finger is on it. Its own text color shows on any fill. */
 h1 { font-size: 34px; font-weight: normal; height: 42px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 p { color: var(--quiet); }
-.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-gap: 12px; }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 48px; padding: 4px; border-radius: 10px; background: var(--panel); }
-.seg button { padding: 0; background: none; border-radius: 6px; color: var(--quiet); font-size: 24px; } .seg .on { background: var(--strong); color: var(--on-strong); }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-gap: 10px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-gap: 10px; height: 60px; border-radius: 10px; background: var(--panel); } #sorts { grid-auto-columns: auto; }
+.seg button { padding: 0; background: none; color: var(--quiet); font-size: 24px; } .seg .on { background: var(--strong); color: var(--on-strong); }
 
 /* top row, one label under each of the five top buttons */
-nav { display: grid; grid-template-columns: repeat(5, 160px); height: 58px; }
+nav { display: grid; grid-template-columns: repeat(5, 150px); grid-gap: 10px; height: 62px; padding: 0 5px; }
 nav button { background: none; border-radius: 0 0 14px 14px; color: var(--quiet); } nav button.on { background: var(--accent); color: var(--on-accent); }
-#corner.muted { color: var(--alert); } #corner.live { color: var(--text); }
-/* The dot: flashing in the alert color when a session is waiting for you, solid in the selected color when one finished. Under one flash a second. */
-nav button[data-tab=sessions] { position: relative; padding-left: 24px; }
-#dot { display: none; position: absolute; left: 6px; top: 6px; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px; font-size: 20px; line-height: 28px; font-style: normal; text-align: center; box-shadow: 0 0 0 3px var(--ground); }
-#dot.done { display: block; background: var(--accent); color: var(--on-accent); } #dot.urgent { display: block; background: var(--alert); color: var(--on-alert); animation: flash 1.2s infinite; }
-@keyframes flash { 0%, 50% { opacity: 1; } 65%, 85% { opacity: .15; } 100% { opacity: 1; } }
-main { position: absolute; left: 24px; top: 78px; width: 492px; height: 382px; }
+#corner.muted { color: var(--muted-text); } #corner.live { color: var(--text); }
+/* The dot: flashing amber when a session needs you, solid blue when one finished. Under one flash a second, in steps, because the device redraws every frame of a fade. */
+#dot.urgent + span, #dot.done + span { padding-left: 24px; }
+#dot { display: none; position: absolute; left: 4px; top: 6px; min-width: 28px; height: 28px; padding: 0 3px; border-radius: 14px; font-size: 20px; line-height: 28px; font-style: normal; text-align: center; box-shadow: 0 0 0 3px var(--ground); }
+#dot.done { display: block; background: var(--done); color: var(--on-done); } #dot.urgent { display: block; background: var(--need); color: var(--on-need); box-shadow: inset 0 0 0 2px var(--need-edge), 0 0 0 3px var(--ground); animation: flash 1.2s steps(1) infinite; }
+@keyframes flash { 60% { opacity: .15; } }
+main { position: absolute; left: 24px; top: 72px; width: 492px; height: 396px; }
 section { display: none; height: 100%; position: relative; } section.on { display: block; }
 
-/* sessions */
 /* Lists scroll by finger or knob. They are 12px wider than their rows, so the scroll mark sits in the margin and nothing shifts. */
-#rows, #choices { width: 504px; padding-right: 6px; overflow-x: hidden; overflow-y: scroll; overscroll-behavior: contain; touch-action: pan-y; }
+#rows, #choices { width: 504px; height: 326px; margin-top: 10px; padding-right: 6px; overflow-x: hidden; overflow-y: scroll; overscroll-behavior: contain; touch-action: pan-y; }
+.meeting #rows, .meeting #choices { height: 242px; } /* the last slot is the meeting's */
 #rows::-webkit-scrollbar, #choices::-webkit-scrollbar { width: 6px; } #rows::-webkit-scrollbar-thumb, #choices::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--quiet); } #rows::-webkit-scrollbar-track, #choices::-webkit-scrollbar-track { background: none; }
-#rows { height: 320px; margin-top: 14px; } #rows button { display: block; position: relative; width: 100%; height: 74px; margin-bottom: 8px; padding: 0 18px 0 54px; text-align: left; }
+#rows button, #choices button { display: block; width: 100%; height: 74px; margin-bottom: 10px; text-align: left; } #rows button:last-child, #choices button:last-child { margin-bottom: 0; }
+#rows b, #choices b { display: block; font-weight: normal; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rows small, #choices small { display: block; font-size: 21px; line-height: 27px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rows .on, #choices .on { box-shadow: inset 0 0 0 4px var(--text); }
+
+/* sessions */
+#rows button { padding: 0 18px 0 54px; }
 #rows .claude, #alert.claude { background: var(--claude); } #rows .codex, #alert.codex { background: var(--codex); } /* the bubble says which app it is */
-#rows b { display: block; font-size: 26px; font-weight: normal; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#rows small { display: block; font-size: 21px; line-height: 27px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#rows i { position: absolute; left: 19px; top: 28px; width: 18px; height: 18px; border-radius: 9px; } /* priority, in the same colors as the corner dot. Working is a ring, so it does not rely on color. */
-#rows .waiting i { background: var(--alert); } #rows .finished i { background: var(--accent); } #rows .working i { box-shadow: inset 0 0 0 3px var(--quiet); }
-#rows .on { box-shadow: inset 0 0 0 4px var(--text); }
+/* Status, with the Claude app's colors and shapes: an empty ring is idle, and a gray dot is working. A small amber dot is one you looked at but have not answered. */
+#rows i { position: absolute; left: 18px; top: 28px; width: 18px; height: 18px; border-radius: 9px; box-shadow: inset 0 0 0 3px var(--quiet); }
+#rows .waiting i { background: var(--need); box-shadow: inset 0 0 0 2px var(--need-edge); } #rows .finished i { background: var(--done); box-shadow: none; } #rows .working i { background: var(--busy); box-shadow: none; }
+#rows .seen i { left: 20px; top: 30px; width: 14px; height: 14px; }
 #clear { display: none; padding-top: 72px; } #clear p { margin-top: 8px; line-height: 1.35; }
 
 /* calls */
-#mic { width: 100%; height: 128px; margin: 10px 0; font-size: 54px; background: var(--strong); color: var(--on-strong); }
-#mic.muted { background: var(--alert); color: var(--on-alert); } #mic.wait { background: var(--panel); color: var(--text); }
-#incall .row button { height: 104px; } #cam.off, #hand.up { background: var(--accent); color: var(--on-accent); } #leave.sure { background: var(--alert); color: var(--on-alert); }
-#callhelp { height: 88px; padding-top: 6px; line-height: 1.35; } #nocall .row button { height: 130px; }
-#devices { position: absolute; left: 0; right: 0; bottom: 0; } #devices button { height: 72px; padding: 0 16px; text-align: left; min-width: 0; }
+#mic { width: 100%; height: 138px; margin: 8px 0 10px; font-size: 54px; background: var(--strong); color: var(--on-strong); }
+#mic.muted, #leave.sure, #speaker.muted { background: var(--muted); color: var(--on-muted); } #mic.wait { background: var(--panel); color: var(--text); }
+#incall .row button { height: 114px; } #cam.off, #hand.up, #like.set, #camera .set { background: var(--soft); }
+#nocall { display: flex; flex-direction: column; height: 270px; } #callhelp { padding: 4px 0 14px; line-height: 1.35; } #nocall .row { flex: 1; }
+#devices { position: absolute; left: 0; right: 0; bottom: 0; } #devices button { height: 74px; padding: 0 16px; text-align: left; min-width: 0; }
 #devices small { display: block; font-size: 20px; color: var(--quiet); } #devices b { display: block; font-size: 22px; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* choosing from a list */
-#rows button:last-child, #choices button:last-child { margin-bottom: 0 !important; }
-#choices { height: 336px; margin-top: 4px; } #choices button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 50px; margin-bottom: 6px; padding: 0 16px; font-size: 24px; }
-#choices b { font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #choices small { flex: none; margin-left: 12px; font-size: 20px; color: var(--quiet); }
-#choices .on { background: var(--accent); color: var(--on-accent); } #choices .on small { color: var(--on-accent); }
+#pickname { height: 60px; line-height: 60px; } #choices button { padding: 0 18px; }
 
 /* music */
-#track { display: flex; height: 176px; margin-bottom: 14px; }
-#art { width: 176px; height: 176px; margin-right: 20px; border-radius: 4px; background: var(--panel) center / cover; flex: none; }
-#words { min-width: 0; padding-top: 8px; } #title { height: auto; max-height: 82px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-#artist { margin-top: 8px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #source { margin-top: 4px; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#music .row button { padding: 0; font-size: 24px; } #transport button { height: 104px; } #more { margin-top: 14px; } #more button { height: 72px; }
-#like.set { background: var(--accent); color: var(--on-accent); } #speaker.muted { background: var(--alert); color: var(--on-alert); }
+#track { display: flex; align-items: center; height: 144px; margin: 12px 0; }
+#art { width: 144px; height: 144px; margin-right: 20px; border-radius: 6px; background: var(--panel) center / cover; flex: none; }
+#words { min-width: 0; } #title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: auto; font-size: 32px; line-height: 38px; white-space: normal; }
+#artist, #source { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #artist { margin-top: 2px; color: var(--text); } #source { margin-top: 2px; font-size: 22px; }
+#transport button, #connect { height: 84px; } #more { margin-top: 10px; } #more button { height: 74px; } #connect { width: 100%; }
 
 /* light and webcam. The lamp and warmth colors show the light itself, so they stay the same in every scheme. */
-#lamp { width: 100%; height: 150px; margin: 14px 0 20px; font-size: 44px; } #lamp.lit { color: #10192a; }
+#lamp { width: 100%; height: 160px; margin: 10px 0 14px; font-size: 44px; } #lamp.lit { color: #10192a; }
 label { display: block; height: 34px; color: var(--quiet); }
-input[type=range] { -webkit-appearance: none; width: 100%; height: 72px; border-radius: 10px; background: var(--panel); outline: 0; overflow: hidden; }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 72px; border-radius: 10px; background: var(--strong); border: 4px solid var(--ground); }
-#warmth { height: 88px; background: linear-gradient(90deg, #ffb765, #fff0d8 55%, #cfe2ff); } #warmth::-webkit-slider-thumb { height: 88px; background: #10192a; border-color: #f5f7fa; }
-#camera .row { margin: 14px 0 16px; } #camera .row button { height: 76px; } #camera .row button.set { background: var(--accent); color: var(--on-accent); }
-#cambright { height: 58px; margin-bottom: 14px; } #camcontrast { height: 58px; } #cambright::-webkit-slider-thumb, #camcontrast::-webkit-slider-thumb { height: 58px; }
+input[type=range] { -webkit-appearance: none; display: block; width: 100%; height: 80px; border-radius: 10px; background: var(--panel); outline: 0; overflow: hidden; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 80px; border-radius: 10px; background: var(--strong); border: 4px solid var(--ground); }
+#warmth { height: 118px; background: linear-gradient(90deg, #ffb765, #fff0d8 55%, #cfe2ff); } #warmth::-webkit-slider-thumb { height: 118px; background: #10192a; border-color: #f5f7fa; }
+#camera .row { margin: 10px 0 12px; } #camera .row button { height: 74px; } #cambright { margin-bottom: 10px; }
 
 /* settings: each card is painted in its own scheme */
-#modes { margin: 10px 0 12px; }
-#schemes { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 12px; }
-#schemes button { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; position: relative; height: 126px; padding: 12px 18px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 2px var(--panel); }
+#modes { margin: 10px 0; }
+#schemes { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; }
+#schemes button { height: 123px; padding: 0 18px 34px; text-align: left; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 3px var(--panel); }
 #schemes b { display: block; font-weight: normal; font-size: 28px; line-height: 34px; } #schemes small { display: block; font-size: 20px; line-height: 26px; color: var(--quiet); }
-#schemes div { display: flex; position: absolute; left: 18px; right: 18px; bottom: 14px; height: 22px; } #schemes i { flex: 1; margin-right: 6px; border-radius: 5px; } #schemes i:last-child { margin-right: 0; }
-#schemes i:nth-child(1) { background: var(--panel); } #schemes i:nth-child(2) { background: var(--accent); } #schemes i:nth-child(3) { background: var(--alert); } #schemes i:nth-child(4) { background: var(--claude); } #schemes i:nth-child(5) { background: var(--codex); }
+#schemes div { display: flex; position: absolute; left: 18px; right: 18px; bottom: 14px; height: 20px; } #schemes i { flex: 1; margin-right: 6px; border-radius: 5px; } #schemes i:last-child { margin-right: 0; }
+#schemes i:nth-child(1) { background: var(--accent); } #schemes i:nth-child(2) { background: var(--strong); } #schemes i:nth-child(3) { background: var(--soft); } #schemes i:nth-child(4) { background: var(--claude); } #schemes i:nth-child(5) { background: var(--codex); }
 #schemes .on { box-shadow: inset 0 0 0 5px var(--accent); }
 
 /* the dial sits beside the real knob */
 #dial { position: absolute; right: 0; top: 56px; width: 290px; height: 424px; pointer-events: none; }
-#ticks line { stroke: var(--panel); stroke-width: 7; stroke-linecap: round; } #ticks line.lit { stroke: var(--accent); } #dial.idle #ticks line.lit { stroke: var(--quiet); } #dial.alert #ticks line.lit { stroke: var(--alert); }
-#reading { position: absolute; left: 118px; right: 12px; top: 116px; text-align: center; }
+#ticks rect { fill: var(--panel); } #ticks .lit { fill: var(--accent); } #dial.idle .lit { fill: var(--quiet); opacity: .55; } #dial.alert .lit { fill: var(--need); stroke: var(--need-edge); stroke-width: 2; }
+#reading { position: absolute; left: 112px; right: 6px; top: 116px; text-align: center; }
 #reading b { display: block; font-size: 84px; line-height: 84px; font-weight: normal; } #reading span { display: block; } #reading small { display: block; font-size: 21px; color: var(--quiet); margin-top: 6px; }
-#back { display: none; position: absolute; right: 12px; bottom: 52px; width: 84px; height: 56px; padding: 0; } #back.on { display: block; } #back svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#back { display: none; position: absolute; right: 12px; bottom: 52px; width: 84px; height: 72px; padding: 0; } #back.on { display: block; } #back svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* messages */
-#note, #alert { position: absolute; left: 24px; bottom: 20px; width: 492px; border-radius: 10px; background: var(--strong); color: var(--on-strong); display: none; } #note.on, #alert.on { display: block; }
-#note { padding: 16px 20px; } #alert { height: 88px; padding: 0 18px; text-align: left; color: var(--text); box-shadow: 0 0 0 4px var(--alert); }
-#alert b { display: block; font-weight: normal; font-size: 26px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #alert small { display: block; font-size: 21px; line-height: 28px; }
+/* messages, in the last slot */
+#note, #alert, #meeting { display: none; position: absolute; left: 24px; bottom: 12px; width: 492px; height: 74px; padding: 0 18px; border-radius: 10px; text-align: left; } #alert.on, #meeting.on { display: block; }
+#note { align-items: center; height: auto; min-height: 74px; padding: 6px 18px; background: var(--strong); color: var(--on-strong); } #note.on { display: flex; }
+#alert { box-shadow: inset 0 0 0 2px var(--need-edge), inset 0 0 0 6px var(--need); } .meeting #alert { display: none; }
+#alert b, #meeting b { display: block; font-weight: normal; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #alert small, #meeting small, #meeting span { display: block; font-size: 21px; line-height: 27px; }
+/* A meeting. Its two colors trade places once a second while it is starting, so it can be read at every moment. */
+#meeting { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 4px var(--accent); } #meeting span { float: left; } #meeting small { text-align: right; }
+#meeting.now { animation: swap 1s steps(1) infinite; }
+@keyframes swap { 50% { background: var(--on-accent); color: var(--accent); } }
+#meeting.big { left: 10px; bottom: 10px; width: 780px; height: 398px; padding: 0 32px; text-align: center; box-shadow: inset 0 0 0 8px var(--accent); } #meeting.big b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 60px; line-height: 72px; white-space: normal; } #meeting.big span { float: none; margin: 8px 0 26px; font-size: 40px; line-height: 50px; } #meeting.big small { text-align: center; font-size: 26px; } .big ~ #dial { display: none; }
+
+/* the mark, until the first state arrives */
+#boot { position: absolute; left: 0; top: 0; width: 800px; height: 480px; background: var(--ground); } #boot svg { position: absolute; left: 320px; top: 160px; }
+#boot path { fill: var(--text); stroke: var(--text); stroke-width: 0; } #boot path:last-child { stroke-width: 8; stroke-linecap: round; } #boot circle { fill: var(--ground); } #boot circle + circle { fill: #0955f5; }
 
 /* the Spotify pages, which open on the Mac */
 html.mac { width: auto; height: auto; overflow: auto; }

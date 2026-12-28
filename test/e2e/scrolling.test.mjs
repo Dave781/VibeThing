@@ -9,7 +9,7 @@ const inView = () => x.b.run("(() => { const v = rows.getBoundingClientRect(), r
 const settle = async (id) => { let a = -1, b = await top(id); while (a !== b) { a = b; await wait(120); b = await top(id); } return b; };
 
 test('a finger scrolls the sessions both ways without opening one', async () => {
-  await x.show(many()); await x.b.sees('#value', '12'); assert.equal(await top(), 0); await x.b.swipe('#rows', -200); const down = await settle(); assert.ok(down > 150, 'moved ' + down); await x.b.swipe('#rows', 200); assert.ok(await settle() < 20); assert.deepEqual(x.urls, []);
+  await x.show(many()); await x.b.sees('#value', '12'); assert.equal(await top(), 0); await x.b.swipe('#rows', -200); const down = await settle(); assert.ok(down > 150, 'moved ' + down); for (let i = 0; i < 2; i++) await x.b.swipe('#rows', 260); assert.equal(await settle(), 0); assert.deepEqual(x.urls, []);
 });
 test('an update while you are scrolled down leaves the list where it is', async () => {
   await x.show(many()); await x.b.sees('#value', '12'); await x.b.swipe('#rows', -240); const at = await settle(); await x.show(many(12, { ago: '4 min ago' })); await x.b.sees('#rows small', 'Finished, 4 min ago'); assert.equal(await top(), at);

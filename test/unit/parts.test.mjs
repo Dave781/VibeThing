@@ -24,12 +24,12 @@ test('helper answers null on timeout and after a crash, then recovers', async t 
 });
 
 async function serve(t) {
-  const h = createHelper(process.execPath, [FAKE]), controller = createController({ hw: h, calls: h, openApp: async () => {} }), spotify = createSpotify({ clientId: 'a'.repeat(32), redirect: 'http://127.0.0.1/x', vault: fakeVault(), fetch: fakeSpotify().fetch }), web = createWeb({ controller, spotify });
+  const h = createHelper(process.execPath, [FAKE]), controller = createController({ hw: h, calls: h, meetings: h, openApp: async () => {} }), spotify = createSpotify({ clientId: 'a'.repeat(32), redirect: 'http://127.0.0.1/x', vault: fakeVault(), fetch: fakeSpotify().fetch }), web = createWeb({ controller, spotify });
   await web.listen(0); t.after(async () => { await web.close(); h.stop(); }); await controller.poll.hardware();
   const port = web.server.address().port;
   // raw request, so the test controls the Host header
   const ask = (url, { method = 'GET', headers = {}, body } = {}) => new Promise((ok, no) => { const r = http.request({ host: '127.0.0.1', port, path: url, method, headers }, a => { let b = ''; a.on('data', c => b += c).on('end', () => ok({ code: a.statusCode, body: b })); }); r.on('error', no); r.end(body); });
-  return { ask, web, controller, spotify, key: web.key };
+  return { ask, web, controller, spotify, helper: h, key: web.key };
 }
 const mute = JSON.stringify({ do: 'mute' });
 test('commands need the key in a header, from the right host', async t => {
@@ -46,6 +46,13 @@ test('bad, oversized, and unknown requests are refused', async t => {
   const { ask, key } = await serve(t), headers = { 'x-key': key }, post = body => ask('/do', { method: 'POST', body, headers });
   assert.equal((await post('not json')).code, 400); assert.equal((await post('{"do":"nope"}')).code, 400); assert.equal((await post('x'.repeat(3000))).code, 413);
   assert.equal((await ask('/../server.mjs', { headers })).code, 404); assert.equal((await ask('/config.json', { headers })).code, 404); assert.equal((await ask('/events')).code, 403);
+});
+
+test('a meeting goes from the helper to the page, and a tap on it back', async t => {
+  const { ask, key, controller, helper } = await serve(t), start = Math.ceil(Date.now() / 6e4) * 6e4 + 5 * 6e4, headers = { 'x-key': key }; // whole minutes, as in a calendar
+  await controller.poll.meetings(); assert.equal(controller.state.meeting, null); await helper.send('test.set', { values: { meetings: { access: 'ok', found: true, events: [{ id: 'e', title: 'Design review', start, end: start + 18e5, people: true }], alerts: [], stacked: false } } });
+  await controller.poll.meetings(); const { id, title, when, starting } = controller.state.meeting; assert.equal(title, 'Design review'); assert.match(when, /^\d+:\d\d [AP]M, in [56] min$/); assert.equal(starting, false);
+  assert.equal((await ask('/do', { method: 'POST', body: JSON.stringify({ do: 'meeting', id }), headers })).body, '{"ok":true}'); assert.equal(controller.state.meeting, null); await controller.poll.meetings(); assert.equal(controller.state.meeting, null);
 });
 
 test('the Spotify callback accepts only the sign-in it started, and shows no markup from the address', async t => {

@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Controller</title><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/style.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>DeskThing</title><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/style.css"></head>
 <body>
-<nav id="tabs"><button data-tab="sessions"><i id="dot"></i>Sessions</button><button data-tab="calls">Calls</button><button data-tab="music">Music</button><button data-tab="desk">Desk</button><button id="corner"></button></nav>
+<nav id="tabs"><button data-tab="sessions"><i id="dot"></i><span>Sessions</span></button><button data-tab="calls">Calls</button><button data-tab="music">Music</button><button data-tab="desk">Desk</button><button id="corner"></button></nav>
 <main>
-  <section id="sessions"><div class="seg" id="sorts"><button data-sort="needs">Needs you</button><button data-sort="recent">Recent</button><button data-sort="app">App</button><button data-sort="name">Name</button></div><div id="rows"></div><div id="clear"><h1>Nothing needs you</h1><p>Claude and Codex sessions show up here when they finish or ask you something.</p></div></section>
+  <section id="sessions"><div class="seg" id="sorts"><button data-sort="needs">Needs you</button><button data-sort="recent">Recent</button><button data-sort="app">App</button><button data-sort="name">Name</button></div><div id="rows"></div><div id="clear"><h1>Nothing needs you</h1><p>Claude and Codex sessions you used in the last 7 days show up here.</p></div></section>
   <section id="calls">
     <h1 id="callname"></h1>
     <div id="incall"><button id="mic" data-call="mic"></button>
@@ -11,32 +11,36 @@
     <div id="devices" class="row"><button data-pick="mic"><small>Microphone</small><b id="micname"></b></button><button id="pickcamera" data-pick="camera"><small>Camera</small><b id="cameraname"></b></button></div>
   </section>
   <section id="music">
+    <div class="seg" id="sources"><button data-source="computer">This computer</button><button data-source="spotify">Spotify</button></div>
     <div id="track"><div id="art"></div><div id="words"><h1 id="title"></h1><p id="artist"></p><p id="source"></p></div></div>
-    <div class="row" id="transport"><button data-media="previous">Previous</button><button data-media="play" id="play"></button><button data-media="next">Next</button><button id="like"></button></div>
-    <div class="row" id="more"><button id="playlists" data-pick="playlist">Playlists</button><button id="players" data-pick="device">Devices</button><button id="connect">Connect Spotify</button><button id="speaker"></button></div>
+    <div class="row" id="transport"><button data-media="previous">Previous</button><button data-media="play" id="play"></button><button data-media="next">Next</button></div>
+    <div class="row" id="more"><button id="speaker"></button><button id="like"></button><button id="playlists" data-pick="playlist">Playlists</button><button id="players" data-pick="device">Devices</button></div>
+    <button id="connect">Connect Spotify</button>
   </section>
   <section id="light">
-    <div class="seg"><button data-desk="light">Light</button><button data-desk="camera">Webcam</button><button data-desk="settings">Settings</button></div>
+    <div class="seg"><button data-desk="light" class="on">Light</button><button data-desk="camera">Webcam</button><button data-desk="settings">Settings</button></div>
     <button id="lamp"></button><label for="warmth" id="warmthname"></label><input id="warmth" type="range" min="2700" max="6500" step="100">
   </section>
   <section id="camera">
-    <div class="seg"><button data-desk="light">Light</button><button data-desk="camera">Webcam</button><button data-desk="settings">Settings</button></div>
+    <div class="seg"><button data-desk="light">Light</button><button data-desk="camera" class="on">Webcam</button><button data-desk="settings">Settings</button></div>
     <div class="row"><button id="autofocus"></button><button id="autowhite"></button></div>
     <label for="cambright" id="cambrightname"></label><input id="cambright" type="range">
     <label for="camcontrast" id="camcontrastname"></label><input id="camcontrast" type="range">
   </section>
-  <section id="settings"><div class="seg"><button data-desk="light">Light</button><button data-desk="camera">Webcam</button><button data-desk="settings">Settings</button></div><div class="seg" id="modes"><button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div>
+  <section id="settings"><div class="seg"><button data-desk="light">Light</button><button data-desk="camera">Webcam</button><button data-desk="settings" class="on">Settings</button></div><div class="seg" id="modes"><button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div>
     <div id="schemes">
       <button data-theme="harbor"><b>Harbor</b><small>Easiest to read</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
       <button data-theme="lamplight"><b>Lamplight</b><small>The original green</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
       <button data-theme="night"><b>Night</b><small>For dark rooms</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
-      <button data-theme="paper"><b>Paper</b><small>Light</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
+      <button data-theme="violet"><b>Violet</b><small>For bright rooms</small><div><i></i><i></i><i></i><i></i><i></i></div></button>
     </div>
   </section>
   <section id="picker"><h1 id="pickname"></h1><div id="choices"></div></section>
 </main>
-<aside id="dial"><svg viewBox="0 0 290 424" width="290" height="424"><g id="ticks"></g></svg><div id="reading"><b id="value"></b><span id="what"></span><small id="press"></small></div></aside>
 <button id="back" aria-label="Back"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M15 4l-8 8 8 8"/></svg></button>
 <button id="alert"><b id="alerttitle"></b><small id="alertwhy"></small></button>
+<button id="meeting"><b id="meetingtitle"></b><span id="meetingwhen"></span><small id="meetinghow"></small></button>
+<aside id="dial"><svg viewBox="0 0 290 424" width="290" height="424"><g id="ticks"></g></svg><div id="reading"><b id="value"></b><span id="what"></span><small id="press"></small></div></aside>
+<div id="boot"><svg viewBox="0 0 100 100" width="160" height="160"><path d="M9 5H51A45 45 0 0 1 51 95H9Q4 95 4 90V10Q4 5 9 5"/><circle cx="51" cy="50" r="26"/><circle cx="51" cy="50" r="14"/><path d="M61 40L79 22"/></svg></div>
 <div id="note" role="status"></div>
-<script src="/app.js"></script></body></html>
+<script src="/touch.js"></script><script src="/app.js"></script></body></html>

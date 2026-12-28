@@ -2,15 +2,15 @@
 (() => {
   const key = location.hash.slice(1), $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
   const page = document.documentElement.dataset; // page.theme is the color scheme on screen
-  const SCREENS = ['sessions', 'calls', 'music', 'light', 'camera', 'settings'], DESK = ['light', 'camera', 'settings'], THEMES = all('#schemes button').map(b => b.dataset.theme);
-  let s = null, at = 'sessions', trail = [], desk = 'light', pick = null, direct = false, touched = 0; // s: the Mac's latest state. direct: Settings was opened by the fifth button, not from Desk. touched: last use
+  const DESK = ['light', 'camera', 'settings'], THEMES = all('#schemes button').map(b => b.dataset.theme);
+  let s = null, at = 'sessions', trail = [], desk = 'light', source = 'computer', pick = null, direct = false, touched = 0; // s: the Mac's latest state. source: whose music. direct: Settings was opened by the fifth button, not from Desk. touched: last use
 
   // ---------- small helpers
   const el = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text });
   const text = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
-  const cls = (id, c) => { if ($(id).className !== c) $(id).className = c; };
+  const mark = (e, c) => { if (e.className !== c) e.className = c; }, cls = (id, c) => mark($(id), c);
   const show = (id, yes) => { $(id).style.display = yes ? '' : 'none'; };
-  const light = (q, on) => all(q).forEach(b => { b.className = on(b.dataset) ? 'on' : ''; });
+  const light = (name, now) => all(`button[data-${name}]`).forEach(b => mark(b, b.dataset[name] === now ? 'on' : ''));
   const onTap = (q, job) => all(q).forEach(b => { b.onclick = () => job(b.dataset); });
   const limit = (n, count) => Math.max(0, Math.min(count - 1, n));
   let noteTimer;
@@ -25,9 +25,8 @@
 
   // ---------- the dial, filled from the bottom up, the way the knob's left edge travels when turned clockwise
   const ticks = Array.from({ length: 33 }, (_, i) => {
-    const a = (Math.PI / 180) * (118 + (124 * i) / 32), line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    [196, 222].forEach((r, n) => { line.setAttribute(`x${n + 1}`, 300 + r * Math.cos(a)); line.setAttribute(`y${n + 1}`, 212 + r * Math.sin(a)); });
-    return $('ticks').appendChild(line);
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), shape = { x: 492.5, y: 208.5, width: 33, height: 7, rx: 3.5, transform: `rotate(${118 + (124 * i) / 32} 300 212)` };
+    Object.keys(shape).forEach(k => t.setAttribute(k, shape[k])); return $('ticks').appendChild(t);
   });
   function dial(part, value, what, press, look = '') {
     const lit = part ? Math.max(1, Math.round(part * ticks.length)) : 0;
@@ -37,6 +36,7 @@
 
   // ---------- moving between screens. The trail remembers where you came from, for the back button.
   function open(name, byCorner = false) {
+    if (name !== at) source = 'computer'; // Music always opens on this computer
     at = name; pick = null; direct = byCorner; if (name === 'light' || name === 'camera') desk = name;
     if (name === 'sessions') { sel = {}; hideAlert(); }
     act({ do: 'screen', name }); draw();
@@ -45,6 +45,7 @@
   function back() { if (pick) { pick = null; draw(); } else open(trail.pop() || 'sessions'); }
   function button(tab) { // the four top buttons
     if (tab === 'desk') return go(DESK.includes(at) && !pick && !direct ? DESK[(DESK.indexOf(at) + 1) % 3] : desk); // the same button again moves to the next Desk page
+    if (tab === 'music' && at === 'music' && !pick) source = source === 'computer' ? 'spotify' : 'computer'; // and to the other player
     if (tab === 'sessions' && s && s.sessions.some(x => x.fresh)) { act({ do: 'clear' }); hideAlert(); }
     go(tab);
   }
@@ -55,11 +56,11 @@
   // The buttons change job at that moment, so call presses are ignored for a second. Otherwise a tap meant for
   // something else could unmute you.
   let callApp, lastApp, leftAt = 0, callChanged = 0, leaveTimer; // callApp is undefined until the first state arrives
-  const call = () => callApp ? s[callApp] : null, tooSoon = () => Date.now() - callChanged < 1000;
+  const call = () => callApp ? s[callApp] : null, tooSoon = () => touched - callChanged < 1000; // by when the finger landed, not when it lifts
   function watchCall() {
     const was = callApp, app = s.zoom.inCall ? 'zoom' : s.teams.inCall ? 'teams' : null; if (app === was) return;
     callApp = app; if (app || was) callChanged = Date.now();
-    if (!app) { leftAt = Date.now(); return; }
+    if (!app) { if (was) { leftAt = Date.now(); setTimeout(draw, 10050); } return; }
     if (app !== lastApp || Date.now() - leftAt > 10000) go('calls');
     lastApp = app;
   }
@@ -86,9 +87,12 @@
     listen('touchstart', () => { finger = true; }); listen('touchend', lift); listen('touchcancel', lift);
     listen('scroll', () => { if (scrolling()) { touched = Date.now(); if (id === 'rows') sel.picked = true; settle(); } });
   });
-  // Redraws a list where it was, and moves it only when the selection moved.
-  function fill(box, rows, on, follow) {
-    const top = box.scrollTop; box.textContent = ''; box.append(...rows); box.scrollTop = top; if (follow && rows[on]) rows[on].scrollIntoView({ block: 'nearest' });
+  // Rebuilds a list, where it was, only when it says something new. A turn of the knob just moves the highlight, and `follow` keeps that in view.
+  function fill(box, list, make, on, follow) {
+    const news = JSON.stringify(list), was = box.querySelector('.on');
+    if (news !== box.news) { const top = box.scrollTop; box.news = news; box.textContent = ''; box.append(...list.map(make)); box.scrollTop = top; }
+    const now = box.children[on]; if (now !== was) { if (was) was.classList.remove('on'); if (now) now.classList.add('on'); }
+    if (now && follow) now.scrollIntoView({ block: 'nearest' });
   }
   function row(parts, look, job) { const b = el('button'); b.append(...parts); b.className = look; b.onclick = job; return b; }
   // The next row for a knob turn. If a finger scrolled the selection out of sight, start from what is on screen.
@@ -116,32 +120,27 @@
   }
   function drawPicker() {
     const list = pick.list(), n = list.length; pick.at = limit(pick.at, n); text('pickname', n ? pick.title : pick.loading ? 'Loading' : pick.none);
-    const drawn = JSON.stringify([list, pick.at]);
-    if (drawn !== pick.drawn && !scrolling()) {
-      fill($('choices'), list.map((d, i) => row([el('b', d.name), el('small', d.current ? 'In use' : '')], i === pick.at ? 'on' : '', () => choose(i))), pick.at, pick.shown !== pick.at);
-      pick.drawn = drawn; pick.shown = pick.at;
-    }
+    if (!scrolling()) { fill($('choices'), list, (d, i) => row([el('b', d.name), ...(d.current ? [el('small', 'In use')] : [])], '', () => choose(i)), pick.at, pick.shown !== pick.at); pick.shown = pick.at; }
     dial(n && (pick.at + 1) / n, n ? pick.at + 1 : '--', 'of ' + n, n ? 'Press to select' : '');
   }
 
   // ---------- sessions: the list, and an alert on other screens when a new one needs you
-  let sel = {}, rowsDrawn, known = null, alertId = null, alertTimer; // sel: the selected row's id and place, and whether you picked it
-  const count = (status, fresh) => s.sessions.filter(x => x.status === status && (!fresh || x.fresh)).length;
+  let sel = {}, openedAt = 0, known = null, alertId = null, alertTimer; // sel: the selected row's id and place, and whether you picked it
+  const count = f => s.sessions.filter(f).length, asks = x => x.status === 'waiting' && !x.reviewed, done = x => x.status === 'finished'; // asks: waiting for you, and you have not looked yet
   function openSession(id) {
-    const x = s.sessions.find(x => x.id === id); if (!x) return;
+    const x = s.sessions.find(x => x.id === id); if (!x || touched - openedAt < 600) return; openedAt = Date.now(); // a second quick press would open whatever moved into its place
     act({ do: 'session', id }, 'Could not open that session.').then(ok => { if (ok) note(`Opened in ${x.app} on your computer.`); });
   }
   function select(i) { sel.at = limit(i, s.sessions.length); sel.id = s.sessions.length ? s.sessions[sel.at].id : null; }
   function drawSessions() {
-    const l = s.sessions, using = sel.picked && Date.now() - touched < 15000, here = l.findIndex(x => x.id === sel.id);
-    select(using ? (here >= 0 ? here : sel.at) : l.findIndex(x => x.status === 'waiting')); // follow your pick while you use it, else sit on whatever needs you, so a press opens it
-    $('clear').style.display = l.length ? 'none' : 'block'; show('rows', l.length); show('sorts', l.length);
-    const drawn = JSON.stringify([l, sel.at]); if (drawn === rowsDrawn || scrolling()) return;
-    fill($('rows'), l.map((x, i) => {
-      const why = `${x.reason}, ${x.ago}${x.earlier ? `, and ${x.earlier} earlier` : ''}`, b = row([el('b', x.title), el('small', why), el('i')], `${x.app.toLowerCase()} ${x.status}${i === sel.at ? ' on' : ''}`, () => openSession(x.id));
+    const l = s.sessions, using = sel.picked && Date.now() - touched < 15000, here = l.findIndex(x => x.id === sel.id), first = l.findIndex(asks);
+    select(using ? (here >= 0 ? here : sel.at) : first >= 0 ? first : l.findIndex(done)); // follow your pick while you use it, else sit on whatever needs you, so a press opens it
+    light('sort', s.settings.sort); $('clear').style.display = l.length ? 'none' : 'block'; show('rows', l.length); show('sorts', l.length); if (scrolling()) return;
+    fill($('rows'), l, x => {
+      const why = `${x.reason}, ${x.ago}${x.earlier ? `, and ${x.earlier} earlier` : ''}`, b = row([el('b', x.title), el('small', why), el('i')], `${x.app.toLowerCase()} ${x.status}${x.reviewed ? ' seen' : ''}`, () => openSession(x.id));
       b.setAttribute('aria-label', `${x.app}, ${x.title}, ${why}`); return b;
-    }), sel.at, !using || sel.shown !== sel.id);
-    rowsDrawn = drawn; sel.shown = sel.id;
+    }, sel.at, !using || sel.shown !== sel.id);
+    sel.shown = sel.id;
   }
   function hideAlert() { alertId = null; clearTimeout(alertTimer); cls('alert', ''); }
   function watchSessions() { // only urgent ones interrupt
@@ -152,24 +151,40 @@
     clearTimeout(alertTimer); alertTimer = setTimeout(hideAlert, 12000);
   }
 
+  // ---------- meetings
+  // One that is starting covers the screen, except in a call or just after, since call detection can blink. Then the knob and the back button only clear it.
+  // A press that landed before the card came up, grew, or changed was meant for something else, so it clears nothing.
+  let card = '', cardAt = 0;
+  const covered = () => s.meeting && s.meeting.starting && !call() && Date.now() - leftAt > 10000, clearMeeting = () => { if (touched - cardAt > 700) act({ do: 'meeting', id: s.meeting.id }); };
+  function drawMeeting() {
+    const m = s.meeting, now = m ? [m.id, m.starting, covered()].join() : ''; if (now !== card) { card = now; cardAt = Date.now(); }
+    mark(document.body, m ? 'meeting' : ''); cls('meeting', m ? `on${m.starting ? ' now' : ''}${covered() ? ' big' : ''}` : ''); if (!m) return;
+    text('meetingtitle', m.title); text('meetingwhen', m.when); text('meetinghow', covered() ? 'Tap or press the knob to clear' : 'Tap to clear');
+  }
+
   // ---------- drawing
   let dragging = null; // the slider under a finger, so updates leave it alone
   const has = c => c && !c.error && c.value !== undefined, inUse = list => (list.find(d => d.current) || {}).name;
-  const spotifyTrack = () => s.spotify.connected && s.spotify.track, playing = () => spotifyTrack() ? s.spotify.playing : s.media.playing;
+  const onSpotify = () => at === 'music' && source === 'spotify', playing = () => onSpotify() ? s.spotify.playing : s.media.playing;
 
   function drawFrame() {
     if (Date.now() > themeUntil) page.theme = s.theme;
-    SCREENS.concat('picker').forEach(n => cls(n, n === (pick ? 'picker' : at) ? 'on' : ''));
-    const tab = direct ? '' : DESK.includes(at) ? 'desk' : at;
-    light('[data-tab]', d => d.tab === tab); light('[data-desk]', d => d.desk === at); light('[data-mode]', d => d.mode === s.settings.mode); light('[data-sort]', d => d.sort === s.settings.sort); light('#schemes button', d => d.theme === page.theme);
-    cls('back', pick || trail.length || at !== 'sessions' ? 'on' : '');
-    const urgent = count('waiting', true), done = count('finished', true); text('dot', String(urgent || done || '')); cls('dot', urgent ? 'urgent' : done ? 'done' : '');
+    all('section').forEach(e => mark(e, e.id === (pick ? 'picker' : at) ? 'on' : ''));
+    light('tab', direct ? '' : DESK.includes(at) ? 'desk' : at); cls('back', pick || trail.length || at !== 'sessions' ? 'on' : '');
+    const urgent = count(x => x.fresh && x.status === 'waiting'), ended = count(x => x.fresh && done(x)); text('dot', String(urgent || ended || '')); cls('dot', urgent ? 'urgent' : ended ? 'done' : '');
+    const c = call(), wait = micWait(); text('corner', !c ? 'Settings' : wait || (c.muted ? 'Mic muted' : 'Mic live')); cls('corner', !c ? (direct ? 'on' : '') : wait ? '' : c.muted ? 'muted' : 'live');
   }
+  const micWait = () => call() && s.pending.mic && (call().muted ? 'Unmuting' : 'Muting');
+  const HELP = { // the first thing that needs fixing
+    trust: 'Turn on Accessibility for DeskThing in System Settings, Privacy & Security, so it can press the call buttons.',
+    denied: 'Turn on Calendars for DeskThing in System Settings, Privacy & Security, to get meeting alerts.',
+    missing: 'Add your work calendar in System Settings, Internet Accounts, to get meeting alerts.',
+    ok: 'Join a Zoom or Teams call on the computer and its controls appear here.',
+  };
   function drawCalls() {
-    const c = call(), wait = s.pending, zoom = s.zoom.inCall, micwait = c && wait.mic && (c.muted ? 'Unmuting' : 'Muting');
-    text('corner', !c ? 'Settings' : micwait || (c.muted ? 'Mic muted' : 'Mic live')); cls('corner', !c ? (direct ? 'on' : '') : micwait ? '' : c.muted ? 'muted' : 'live');
+    const c = call(), wait = s.pending, zoom = s.zoom.inCall, micwait = micWait();
     text('callname', !c ? 'No call right now' : callApp === 'zoom' ? 'Zoom call' : 'Teams call'); show('incall', c); show('nocall', !c);
-    text('callhelp', s.trusted ? 'Join a Zoom or Teams call on the computer and its controls appear here.' : 'Turn on Accessibility for this controller in System Settings, Privacy & Security, so it can press the call buttons.');
+    text('callhelp', HELP[s.trusted ? s.calendar : 'trust']);
     if (c) {
       text('mic', micwait || (c.muted ? 'Muted' : 'Mic is live')); cls('mic', micwait ? 'wait' : c.muted ? 'muted' : '');
       text('cam', c.camera === undefined ? 'Camera' : wait.cam ? (c.camera ? 'Stopping' : 'Starting') : c.camera ? 'Stop camera' : 'Start camera'); cls('cam', c.camera === false ? 'off' : '');
@@ -178,41 +193,52 @@
     text('micname', wait.usemic ? 'Switching' : inUse(s.devices.mics) || 'None');
     const cameras = s.devices.cameras; $('pickcamera').disabled = !zoom || !cameras.length; text('cameraname', wait.usecamera ? 'Switching' : !zoom ? 'In Zoom calls only' : cameras.length ? inUse(cameras) || 'Off' : 'Choose it in Zoom'); // Windows lists none
   }
-  function drawMusic() { // Spotify when it is playing something, otherwise whatever macOS reports
-    const sp = s.spotify, m = s.media, t = spotifyTrack(), url = (path, v) => `url("/${path}?v=${encodeURIComponent(v)}&k=${encodeURIComponent(key)}")`;
-    text('title', (t || m).title || 'Nothing playing'); text('artist', t || m.title ? (t || m).artist || '' : sp.connected ? 'Pick a playlist to start.' : 'Start some music.');
-    text('source', sp.problem || (t ? 'Spotify' + (sp.device ? ' on ' + sp.device.name : '') : (m.title && m.app) || ''));
-    $('art').style.backgroundImage = t ? (t.art ? url('cover', t.uri) : '') : m.art ? url('art', m.art) : '';
-    text('play', playing() ? 'Pause' : 'Play'); show('like', t); text('like', t && t.liked ? 'Liked' : 'Like'); cls('like', t && t.liked ? 'set' : '');
-    show('playlists', sp.connected); show('players', sp.connected); show('connect', !sp.connected);
-    text('speaker', s.output.muted ? 'Muted' : 'Mute'); cls('speaker', s.output.muted ? 'muted' : '');
+  function drawMusic() {
+    const spotify = onSpotify(), sp = s.spotify, off = spotify && !sp.connected, t = (spotify ? sp.track : s.media) || {}, url = (path, v) => `url("/${path}?v=${encodeURIComponent(v)}&k=${encodeURIComponent(key)}")`;
+    light('source', source); show('art', t.title); text('title', off ? 'Spotify is not connected' : t.title || 'Nothing playing');
+    text('artist', off ? 'Connect it to pick playlists and speakers.' : t.title ? t.artist || '' : spotify ? 'Pick a playlist to start.' : 'Start some music.');
+    text('source', spotify ? sp.problem || (t.title ? 'Spotify' + (sp.device ? ' on ' + sp.device.name : '') : '') : (t.title && t.app) || '');
+    $('art').style.backgroundImage = !t.art ? '' : spotify ? url('cover', t.uri) : url('art', t.art);
+    text('play', playing() ? 'Pause' : 'Play'); show('transport', !off); show('more', !off); show('connect', off);
+    show('speaker', !spotify); text('speaker', s.output.muted ? 'Muted' : 'Mute'); cls('speaker', s.output.muted ? 'muted' : '');
+    ['like', 'playlists', 'players'].forEach(id => show(id, spotify)); $('like').disabled = !t.title; text('like', t.liked ? 'Liked' : 'Like'); cls('like', t.liked ? 'set' : '');
   }
-  function drawDesk() {
-    const l = s.litra, cam = s.camera;
+  function drawLight() {
+    const l = s.litra;
     $('lamp').disabled = $('warmth').disabled = !l.connected; text('lamp', !l.connected ? 'Light not plugged in' : l.on ? 'Light is on' : 'Turn light on'); cls('lamp', l.on ? 'lit' : '');
     $('lamp').style.background = !l.on ? '' : l.temperature < 4030 ? '#ffc885' : l.temperature < 5550 ? '#fff0d8' : '#dbe8ff'; // the color of the light itself
     if (l.connected && dragging !== 'warmth') $('warmth').value = l.temperature; text('warmthname', l.connected ? `Warmth, ${l.temperature} K` : 'Warmth');
+  }
+  function drawCamera() {
+    const cam = s.camera;
     [['autofocus', 'Autofocus'], ['autowhite', 'Auto color']].forEach(([id, name]) => { const on = has(cam[id]); $(id).disabled = !on; text(id, name + (on ? (cam[id].value ? ' is on' : ' is off') : '')); cls(id, on && cam[id].value ? 'set' : ''); });
     [['cambright', cam.brightness, 'Picture brightness'], ['camcontrast', cam.contrast, 'Contrast']].forEach(([id, c, name]) => {
       $(id).disabled = !has(c); if (has(c) && dragging !== id) Object.assign($(id), { min: c.min, max: c.max, value: c.value }); text(id + 'name', has(c) ? name : name + ' is not available');
     });
   }
-  // Music on another speaker: the knob controls that speaker.
-  const away = () => at === 'music' && spotifyTrack() && s.spotify.playing && s.spotify.device && !s.spotify.device.computer;
+  function drawSettings() { light('mode', s.settings.mode); light('theme', page.theme); }
+  // Spotify on another speaker: the knob controls that speaker.
+  const away = () => onSpotify() && s.spotify.track && s.spotify.playing && s.spotify.device && !s.spotify.device.computer;
   function drawDial() {
-    const l = s.litra, z = s.camera.zoom, need = count('waiting'), done = count('finished'), theme = THEMES.indexOf(page.theme) + 1, c = call();
-    if (at === 'sessions') return dial(need || done ? 1 : 0, need || done, need ? (need === 1 ? 'needs you' : 'need you') : done ? 'finished' : 'All clear', s.sessions.length ? 'Press to open' : '', need ? 'alert' : 'idle');
+    const l = s.litra, z = s.camera.zoom, theme = THEMES.indexOf(page.theme) + 1, c = call();
+    if (at === 'sessions') { // the same order as the list
+      const need = count(asks), ended = count(done), later = count(x => x.status === 'waiting');
+      return dial(need || ended || later ? 1 : 0, need || ended || later, need ? (need === 1 ? 'needs you' : 'need you') : ended ? 'finished' : later ? 'still waiting' : 'All clear', s.sessions.length ? 'Press to open' : '', need ? 'alert' : 'idle');
+    }
     if (at === 'settings') return dial(theme / THEMES.length, theme, 'of ' + THEMES.length, 'Press when done');
     if (at === 'light') { const b = (l.brightness - 20) / 230; return dial(l.connected && b, l.connected ? Math.round(b * 100) : '--', 'Brightness', l.on ? 'Press for off' : 'Press for on', l.on ? '' : 'idle'); }
     if (at === 'camera') return dial(has(z) && (z.value - z.min) / (z.max - z.min), has(z) ? (z.value / 100).toFixed(1) + 'x' : '--', 'Zoom', 'Press for 1.0x');
     const far = away(), v = far ? s.spotify.device.volume : s.output.volume, hush = !far && s.output.muted, known = typeof v === 'number';
-    dial(known && v / 100, known ? v : '--', hush ? 'Speakers muted' : far ? 'Spotify volume' : 'Volume', at === 'calls' ? (!c ? '' : c.muted ? 'Press to unmute' : 'Press to mute mic') : playing() ? 'Press to pause' : 'Press to play', hush ? 'idle' : '');
+    dial(known && v / 100, known ? v : '--', hush ? 'Sound muted' : far ? 'Spotify volume' : 'Volume', at === 'calls' ? (!c ? '' : c.muted ? 'Press to unmute' : 'Press to mute mic') : onSpotify() && !s.spotify.connected ? 'Press to connect' : playing() ? 'Press to pause' : 'Press to play', hush ? 'idle' : '');
   }
-  function draw() { if (!s) return; drawFrame(); drawSessions(); drawCalls(); drawMusic(); drawDesk(); if (pick) drawPicker(); else drawDial(); }
+  const DRAW = { sessions: drawSessions, calls: drawCalls, music: drawMusic, light: drawLight, camera: drawCamera, settings: drawSettings };
+  function draw() { if (!s) return; drawFrame(); drawMeeting(); if (pick) drawPicker(); else { DRAW[at](); drawDial(); } } // only the screen you are on
 
   // ---------- the knob and buttons
-  const PRESS = { sessions: () => openSession(sel.id), calls: mic, music: () => act({ do: 'media', key: 'play' }), light: () => lamp({ on: !s.litra.on }), camera: () => webcam('zoom', { value: 100 }), settings: back };
-  const TURN = { light: n => lamp({ step: n * 8 }), camera: n => webcam('zoom', { step: n * 10 }) }, volume = n => act({ do: 'volume', step: n * 2 }, 'This speaker has no volume control.');
+  const connect = () => act({ do: 'spotify', what: 'connect' }).then(ok => { if (ok) note('Finish connecting Spotify on your computer.'); });
+  const media = key => act({ do: 'media', key, on: onSpotify() ? 'spotify' : undefined });
+  const PRESS = { sessions: () => { openSession(sel.id); sel.picked = false; }, calls: mic, music: () => onSpotify() && !s.spotify.connected ? connect() : media('play'), light: () => lamp({ on: !s.litra.on }), camera: () => webcam('zoom', { value: 100 }), settings: back };
+  const TURN = { light: n => lamp({ step: n * 8 }), camera: n => webcam('zoom', { step: n * 10 }) }, volume = n => act({ do: 'volume', step: n * 2, on: away() ? 'spotify' : undefined }, 'This speaker has no volume control.');
   let turned = 0, turnTimer = null; // turns arrive in bursts, so add them up and send at most one change every 60 ms
   function turn(n) {
     finger = false; settleAt = 0; // the knob takes over from a finger at once
@@ -222,9 +248,9 @@
     turned += n; if (turnTimer) return;
     turnTimer = setTimeout(() => { const t = turned; turned = 0; turnTimer = null; if (t) (TURN[at] || volume)(t); }, 60);
   }
-  const KEYS = { 1: () => button('sessions'), 2: () => button('calls'), 3: () => button('music'), 4: () => button('desk'), m: corner, Enter: () => pick ? choose(pick.at) : PRESS[at](), Escape: back };
+  const KEYS = { 1: () => button('sessions'), 2: () => button('calls'), 3: () => button('music'), 4: () => button('desk'), m: corner, Enter: () => covered() ? clearMeeting() : pick ? choose(pick.at) : PRESS[at](), Escape: () => covered() ? clearMeeting() : back() };
   addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaX || e.deltaY; if (d && s) turn(Math.sign(d)); }, { passive: false });
-  addEventListener('keydown', e => { const job = KEYS[e.key]; if (e.repeat || !job || !s) return; e.preventDefault(); job(); });
+  addEventListener('keydown', e => { const job = KEYS[e.key]; if (!job || !s) return; e.preventDefault(); if (!e.repeat) job(); }); // a held key must not reach the browser either, which would press whatever has focus
   addEventListener('contextmenu', e => e.preventDefault());
   // any use counts as activity. After two quiet minutes outside a call, go back to sessions.
   ['keydown', 'wheel', 'mousedown', 'touchstart'].forEach(n => addEventListener(n, () => { touched = Date.now(); }, { capture: true, passive: true }));
@@ -232,21 +258,22 @@
 
   // ---------- touch
   onTap('[data-tab]', d => button(d.tab)); onTap('[data-desk]', d => go(d.desk)); onTap('#corner', corner); onTap('#back', back);
-  onTap('[data-call]', d => pressCall(d.call)); onTap('[data-pick]', d => openPicker(d.pick)); onTap('[data-open]', d => act({ do: 'open', app: d.open })); onTap('[data-media]', d => act({ do: 'media', key: d.media }));
+  onTap('[data-call]', d => pressCall(d.call)); onTap('[data-pick]', d => openPicker(d.pick)); onTap('[data-open]', d => act({ do: 'open', app: d.open })); onTap('[data-media]', d => media(d.media));
   onTap('#schemes button', d => paint(d.theme)); onTap('[data-mode]', d => { themeUntil = 0; clearTimeout(themeTimer); setting('mode', d.mode); }); onTap('[data-sort]', d => { sel = {}; setting('sort', d.sort); });
-  onTap('#alert', () => { const id = alertId; hideAlert(); openSession(id); });
+  onTap('#alert', () => { const id = alertId; hideAlert(); openSession(id); }); onTap('#meeting', clearMeeting); onTap('[data-source]', d => { source = d.source; draw(); });
   onTap('#leave', () => { // two taps, so a brush of the screen never drops a call
     const sure = $('leave').className === 'sure', reset = () => { cls('leave', ''); text('leave', 'Leave'); }; clearTimeout(leaveTimer);
     if (sure) { reset(); pressCall('leave'); } else { cls('leave', 'sure'); text('leave', 'Tap again to leave'); leaveTimer = setTimeout(reset, 3000); }
   });
-  onTap('#like', () => act({ do: 'spotify', what: 'like' })); onTap('#connect', () => act({ do: 'spotify', what: 'connect' }).then(ok => { if (ok) note('Finish connecting Spotify on your computer.'); }));
+  onTap('#like', () => act({ do: 'spotify', what: 'like' })); onTap('#connect', connect);
   onTap('#speaker', () => act({ do: 'mute' }, 'This speaker cannot be muted.')); onTap('#lamp', PRESS.light);
   ['autofocus', 'autowhite'].forEach(n => onTap('#' + n, () => webcam(n, { value: s.camera[n].value ? 0 : 1 })));
   const slide = (id, send) => { let timer = null; $(id).oninput = () => { dragging = id; timer = timer || setTimeout(() => { timer = null; send(Number($(id).value)); }, 80); }; $(id).onchange = () => setTimeout(() => { dragging = null; }, 600); };
   slide('warmth', temperature => lamp({ temperature })); slide('cambright', value => webcam('brightness', { value })); slide('camcontrast', value => webcam('contrast', { value }));
 
   const es = new EventSource('/events?k=' + encodeURIComponent(key));
-  es.onmessage = e => { s = JSON.parse(e.data); watchSessions(); watchCall(); draw(); };
+  es.onmessage = e => { s = JSON.parse(e.data); show('boot', false); watchSessions(); watchCall(); draw(); };
+  es.onopen = () => act({ do: 'screen', name: at }); // again after every reconnect, so what this screen shows keeps being read
   es.onerror = () => note('Waiting for the computer.');
   open('sessions');
 })();

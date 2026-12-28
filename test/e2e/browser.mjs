@@ -19,6 +19,7 @@ export async function openBrowser() {
   const send = (method, params = {}) => new Promise(ok => { waiting.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
   const run = async expression => { const { result } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception.description); return result.result.value; };
   await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 480, deviceScaleFactor: 1, mobile: false }); await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  const tapped = () => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 }); // input is handled in order, so once this is through, so is any tap Chrome made of the finger
   const text = sel => run(`document.querySelector(${JSON.stringify(sel)}).textContent`);
   return {
     errors, run, text, screenshot: async () => Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64'), goto: url => send('Page.navigate', { url }),
@@ -31,8 +32,13 @@ export async function openBrowser() {
     },
     // A finger drag. Up moves the list down, as on a phone.
     swipe: (sel, distance) => run(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`).then(([x, y]) => send('Input.synthesizeScrollGesture', { x, y: y - distance / 2, yDistance: distance, speed: 1600, preventFling: true, gestureSourceType: 'touch' })),
+    // A real finger, one step at a time (Start, Move, End, or Cancel), so a test can look or change the page while it is down.
+    async touch(step, ...points) { await send('Input.dispatchTouchEvent', { type: 'touch' + step, touchPoints: points.map(([x, y], id) => ({ x, y, id })) }); if (!points.length) await tapped(); },
+    // A finger that stays in one place. Chrome calls this one a long press after half a second, which it never does with touch().
+    async rest([x, y], duration) { await send('Input.synthesizeTapGesture', { x, y, duration, gestureSourceType: 'touch' }); await tapped(); },
     async key(key) { for (const type of ['rawKeyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: CODES[key] ?? key.toUpperCase().charCodeAt(0) }); },
+    async hold(key, repeats) { const k = { key, windowsVirtualKeyCode: CODES[key] ?? key.toUpperCase().charCodeAt(0), ...(key === 'Enter' && { text: '\r' }) }; for (let i = 0; i <= repeats; i++) await send('Input.dispatchKeyEvent', { type: 'keyDown', autoRepeat: i > 0, ...k }); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k }); },
     knob: steps => send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 400, y: 240, deltaX: Math.sign(steps) * 53, deltaY: 0 }),
-    async close() { closing = true; const gone = new Promise(r => chrome.once('exit', r)); await send('Browser.close'); ws.close(); await gone; fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); },
+    async close() { closing = true; const gone = new Promise(r => chrome.once('exit', r)); send('Browser.close'); await gone; ws.close(); fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }, // no waiting for an answer, because Chrome can exit without giving one
   };
 }

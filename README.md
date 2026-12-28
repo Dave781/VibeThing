@@ -1,8 +1,10 @@
+<img src="brand/app-icon.png" alt="" width="96">
+
 # DeskThing
 
 A separate project from [Riprod's DeskThing](https://github.com/ItsRiprod/DeskThing), which it replaces on the device.
 
-Turns a Spotify Car Thing into a desk controller for a Mac. It opens on your Claude and Codex sessions, tells you when one needs you, and opens it on the Mac with a tap. It also controls Zoom and Teams calls, microphone and camera choice, Spotify, volume, a Logitech Litra Glow, and a Logitech C920 webcam.
+Turns a Spotify Car Thing into a desk controller for a Mac. It opens on your Claude and Codex sessions, tells you when one needs you, and opens it on the Mac with a tap. It also alerts you to meetings, and controls Zoom and Teams calls, microphone and camera choice, music and volume, Spotify, a Logitech Litra Glow, and a Logitech C920 webcam.
 
 The Car Thing only shows a page. Everything runs on the Mac and reaches the device over USB. Nothing leaves the Mac except requests to Spotify, and only if you connect it.
 
@@ -16,13 +18,14 @@ The Car Thing only shows a page. Everything runs on the Mac and reaches the devi
 
 1. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
 2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as the original DeskThing by Riprod, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`.
-3. Install the Mac app: `npm run install-app`. It puts DeskThing in your home folder's Applications, opens it, and sets it to start when you log in.
-4. For the call buttons, allow DeskThing in System Settings, Privacy & Security, Accessibility.
+3. Install the Mac app: `npm run install-app`. It puts DeskThing in Applications, opens it, and sets it to start when you log in.
+4. Allow DeskThing in two places in System Settings, Privacy & Security: Accessibility, for the call buttons and media keys, and Calendars, for meeting alerts.
+5. To choose which calendar alerts you, see [Meeting alerts](#meeting-alerts).
 
 The app starts the controller again if it crashes. To stop it, click its icon in the menu bar and choose Quit. The Car Thing goes back to its standby page. To stop it starting at login, turn it off in System Settings, General, Login Items. Its log is `~/Library/Logs/DeskThing.log`, new each time the app starts.
 
 - Keep this folder: the app runs the code in it. After changing the code, quit the app and open it again.
-- Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for Accessibility again.
+- Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for Accessibility and Calendars again. If DeskThing is already on in those lists but does not work, turn it off and on.
 - Force Quit leaves the controller running behind the app. Use Quit.
 - To run it in a terminal instead, use `npm run build` once, then `npm start`.
 
@@ -34,13 +37,14 @@ With Node 24 and `adb` on your PATH, `npm run install-app:windows` should build 
 
 - The Zoom button names are a guess. The Teams ones are [button IDs recorded in 2022](https://tdalon.blogspot.com/2022/07/ahk-teams-uiautomation.html).
 - The camera is chosen in Zoom itself, not from the Car Thing.
+- There are no meeting alerts.
 - `device/install.sh` and the `native` and `app` tests are for the Mac only.
 
 ## Controls
 
 | Control | Sessions | Calls | Music | Desk | Settings |
 |---|---|---|---|---|---|
-| Top button | 1 | 2 | 3 | 4, and again for the next page: light, webcam, settings | 5, or in Desk during a call |
+| Top button | 1 | 2 | 3, and again for Spotify | 4, and again for the next page: light, webcam, settings | 5, or in Desk during a call |
 | Turn knob | Choose a session | Volume | Volume | Brightness or zoom | Try a color scheme |
 | Press knob | Open it on the Mac | Mute mic | Play or pause | Light on or off, or zoom to 1.0x | Done |
 
@@ -49,57 +53,84 @@ With Node 24 and `adb` on your PATH, `npm run install-app:windows` should build 
 - During a call, the fifth button mutes the microphone from any screen. The label under it always says what it does.
 - Call buttons ignore presses for a second after a call starts, so a press meant for something else cannot unmute you.
 - After two minutes without use, it returns to Sessions, unless you are in a call.
+- A tap counts even if your finger rests, rolls a little, or lands just beside a button. Sliding off a button cancels it, and so does resting on it for more than two seconds.
 - On Calls, tap Microphone or Camera to choose another one. Leave needs two taps.
 
 ## Sessions
 
-| Shown as | Claude | Codex |
-|---|---|---|
-| Needs you | Waiting for permission, or asked a question | Ended on a question you have not read |
-| Finished | Ended in the last day, after you last looked at it | Marked unread by the app in the last day |
-| Working | A turn is running | A turn is running |
+Every active Claude and Codex session is in the list: any that is not archived and was used in the last seven days, up to 100. The dot on the left of each one says where it stands, in the same colors as the Claude app.
 
-- Sessions that need you come first, then the rest by most recent. The buttons above the list change the order, and the choice is remembered.
-- The bubble color is the app: purple for Claude, green for Codex.
-- The circle on the left is the priority: the alert color when it needs you, the finished color when it is done, and a ring while it is working.
+| Dot | Shown as | Claude | Codex |
+|---|---|---|---|
+| Amber | Needs you. Smaller once you have looked at it. | Waiting for permission, or asked a question | Asked a question |
+| Blue | Finished | Ended in the last day, after you last looked at it | Marked unread by the app in the last day |
+| Gray | Working | A turn is running | A turn is running |
+| Empty ring | Reviewed, or older | You have looked at it since it ended | You have read it |
+
+- **Needs you** puts sessions in this order: needs you, finished, needs you but you have already looked, working, then the rest. Looking at a session, on the Mac or by opening it from here, moves it down. It never removes it.
+- **Recent**, **App**, and **Name** show the same sessions in another order. The choice is remembered.
+- The bubble color is the app: a purple tint for Claude, and a blue one for Codex.
 - Scroll with a finger or the knob. When something needs you, it is already selected, so one press opens it.
 
 A dot in the top left corner, on the Sessions button, shows on every screen:
 
 | Dot | Means | Also |
 |---|---|---|
-| Flashing, with a count | A session needs you | An alert that opens it when tapped |
-| Solid, in another color, with a count | A session finished | Nothing else |
+| Amber and flashing, with a count | A session needs you | An alert that opens it when tapped |
+| Blue and solid, with a count | A session finished | Nothing else |
 
-- To clear the dot, tap that corner, press the first button, or look at the session on the Mac. The sessions stay in the list, so clearing never hides one that is still waiting.
+- To clear the dot, tap that corner, press the first button, or look at the session on the Mac. The sessions stay in the list.
 - The dot comes back only when a session asks again or finishes. Sessions that finished before the controller started do not count.
-- A scheduled task that finished several times is one row.
+- A scheduled task that ran several times is one row.
+- Codex can import your Claude sessions. Those copies stay hidden until you use one in Codex, so nothing is listed twice.
 - Everything is read-only. Claude's status comes from `claude agents --json`, and titles come from the desktop app's own records. Codex comes from its local database and session files. Those files are not a public format, so an app update could change them.
-- Codex does not save approval requests anywhere this can read, so a Codex session waiting for approval shows as working, and drops off after 30 minutes without activity.
+- Codex does not save approval requests anywhere this can read, so a Codex session waiting for approval shows as working, and as idle after 30 minutes without activity.
 - ChatGPT chats that run in the cloud are not included.
+
+## Meeting alerts
+
+An alert comes up ten minutes before a meeting, on whatever screen you are on. When the meeting is starting, it flashes, and it goes away five minutes in.
+
+| To clear it | What happens |
+|---|---|
+| Tap it | It is gone from the Car Thing. The Mac's own alert stays. |
+| Close the alert on the Mac | It clears here too. A banner that hides by itself does not count. |
+| Join a call, from three minutes before the start | It clears by itself |
+
+- Clearing the early alert does not cancel the one at the start, so you still get a flash when the meeting begins. Neither does joining a call earlier than that, since it may be a different one.
+- The Mac's Calendar alerts stay until you close them, unless you changed that in System Settings, Notifications.
+- During a call the alert stays small and never covers the call buttons. The rest of the time, a meeting that is starting fills the screen, and pressing the knob or the back button clears it too.
+- Meetings come from the calendars in the Mac's Calendar app. For a Google calendar, add the account in System Settings, Internet Accounts, and turn on Calendars.
+- To be alerted by one calendar only, set `calendar` in `config.json` to its name. For a Google account's main calendar, that is the email address.
+- A calendar entry with nobody else invited and no call link shows here only when the Mac alerts you to it.
+- Alerts the Mac shows from Calendar, or from Google Calendar in a browser, appear here as well, even for a calendar DeskThing cannot read. To see them and to notice when you close one, it needs Accessibility. Every other notification is ignored, and its text goes nowhere.
 
 ## Color schemes
 
-Choose Auto, Light, or Dark in Settings, which is the fifth button, or the last page of Desk during a call. Auto follows the Mac, and changes a second or two after it does. Each mode remembers its own scheme.
+Choose Auto, Light, or Dark in Settings, which is the fifth button, or the last page of Desk during a call. Auto follows the Mac, and changes within about five seconds of it. Each mode remembers its own scheme.
 
 | Scheme | Mode | For |
 |---|---|---|
-| Harbor (default) | Dark | Most rooms. The widest gap between "finished" and "needs you" among the dark schemes. |
+| Harbor (default) | Dark | Most rooms |
 | Lamplight | Dark | The original green |
 | Night | Dark | Dark rooms. Black, with dim, warm text. |
-| Paper (default) | Light | Bright rooms |
+| Violet (default) | Light | Bright rooms. White, with purple for what is selected. |
+
+Status colors are the Claude app's own, and are the same in every scheme: amber needs you, blue finished, gray is working. Red is only for a muted microphone or speaker, and for confirming Leave.
 
 `npm run test:unit` checks every scheme. Text must meet a contrast of 4.5 to 1, and 7 to 1 for main text. The colors for finished and needs you, and for Claude and Codex, must also stay apart for normal vision and three kinds of color blindness. To add a scheme, add it to `web/themes.css`, `THEMES` in `lib/controller.mjs`, and the settings section of `web/index.html`.
 
-## Spotify
+## Music and Spotify
 
-Without connecting anything, Music shows and controls whatever macOS says is playing. Connecting Spotify adds playlists, likes, and choosing which speaker plays.
+Music opens on **This computer**: whatever is playing on the Mac, in any app, with the knob as its volume. Tap **Spotify** at the top, or press the Music button again, for Spotify's own controls: playlists, likes, and choosing which speaker plays.
 
-1. On the Music screen, tap Connect Spotify. A page opens on the Mac.
+To connect Spotify:
+
+1. On the Spotify side of the Music screen, tap Connect Spotify. A page opens on the Mac.
 2. Follow its steps to make a Client ID. Spotify [requires Premium](https://developer.spotify.com/documentation/web-api/concepts/access-tiers) for this.
 3. Choose Agree on Spotify's page.
 
-The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens), and then the Music screen asks you to sign in again. When Spotify plays on another speaker, the knob controls that speaker. To use a different Client ID, delete `spotifyClientId` from `config.json` and restart.
+The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens), and then the Music screen asks you to sign in again. When Spotify plays on another speaker, the knob on the Spotify side controls that speaker. To use a different Client ID, delete `spotifyClientId` from `config.json` and restart.
 
 ## Good to know
 
@@ -116,28 +147,30 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 
 | Command | Covers |
 |---|---|
-| `npm run test:unit` | Controller logic, session rules, color schemes, Spotify sign-in and errors, request security, and USB link |
-| `npm run test:native` | Which call-window labels may be pressed. "End for all" and "Mute all" must never match. |
-| `npm run test:app` | The Mac app: starting, restarting after a crash, quitting, and its log. It builds the real app and runs a stand-in controller. |
-| `npm run test:e2e` | The real page and server in Chrome, with fake hardware. Set `CHROME` if Chrome is not in Applications. |
+| `npm run test:unit` | Controller logic, session and meeting rules, color schemes, Spotify sign-in and errors, request security, and USB link |
+| `npm run test:native` | Which call-window labels may be pressed. "End for all" and "Mute all" must never match. Also which screen alerts may be read out, and which calendar entries count as meetings. |
+| `npm run test:app` | The Mac app: starting, restarting after a crash, quitting, its log, its icon, what it asks permission for, and the installer. It builds the real app and runs a stand-in controller. |
+| `npm run test:e2e` | The real page and server in Chrome, with fake hardware and real touch input. Set `CHROME` if Chrome is not in Applications. |
 
 ## How it fits together
 
 | Path | Job |
 |---|---|
 | `app/` | The Mac app and its installer |
-| `server.mjs` | Starts everything and sets how often things are checked |
-| `lib/controller.mjs` | State, and every action the page may ask for |
+| `server.mjs` | Starts everything |
+| `lib/controller.mjs` | State, every action the page may ask for, and how often each thing is read |
 | `lib/sessions.mjs` | Finds Claude and Codex sessions |
+| `lib/meetings.mjs` | Decides which meeting to show, and when it is cleared |
 | `lib/spotify.mjs`, `lib/vault.mjs` | Spotify, and its sign-in in the Keychain |
 | `lib/web.mjs` | Web server on 127.0.0.1 only, with a new key on every run |
 | `lib/device.mjs` | Finds the Car Thing and keeps it on the page |
 | `lib/helper.mjs` | Talks to the native helper |
 | `lib/platform.mjs` | What differs between the Mac and Windows |
-| `native/helper.m` | Volume, light, webcam, call buttons, and media keys |
+| `native/helper.m` | Volume, light, webcam, call buttons, media keys, and calendars |
 | `native/nowplaying.js` | Reads the current track from macOS |
 | `windows/` | The Windows app and helper. Not tested. |
-| `web/` | The page, written for the Car Thing's Chromium 69 |
+| `web/` | The page, written for the Car Thing's Chromium 69. `touch.js` handles finger taps. |
+| `brand/` | The logo, and the app and menu bar icons made from it |
 | `device/` | Standby page and its installer |
 
 The Litra commands come from [litra-rs](https://docs.rs/crate/litra/3.3.0/source/src/lib.rs).
