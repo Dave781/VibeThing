@@ -1,4 +1,6 @@
-# Car Thing controller
+# DeskThing
+
+A separate project from [Riprod's DeskThing](https://github.com/ItsRiprod/DeskThing), which it replaces on the device.
 
 Turns a Spotify Car Thing into a desk controller for a Mac. It opens on your Claude and Codex sessions, tells you when one needs you, and opens it on the Mac with a tap. It also controls Zoom and Teams calls, microphone and camera choice, Spotify, volume, a Logitech Litra Glow, and a Logitech C920 webcam.
 
@@ -13,11 +15,11 @@ The Car Thing only shows a page. Everything runs on the Mac and reaches the devi
 ## Set up
 
 1. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
-2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as DeskThing, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`.
-3. Install the Mac app: `npm run install-app`. It puts Car Thing Controller in your home folder's Applications, opens it, and sets it to start when you log in.
-4. For the call buttons, allow Car Thing Controller in System Settings, Privacy & Security, Accessibility.
+2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as the original DeskThing by Riprod, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`.
+3. Install the Mac app: `npm run install-app`. It puts DeskThing in your home folder's Applications, opens it, and sets it to start when you log in.
+4. For the call buttons, allow DeskThing in System Settings, Privacy & Security, Accessibility.
 
-The app starts the controller again if it crashes. To stop it, click its icon in the menu bar and choose Quit. The Car Thing goes back to its standby page. To stop it starting at login, turn it off in System Settings, General, Login Items. Its log is `~/Library/Logs/Car Thing Controller.log`, new each time the app starts.
+The app starts the controller again if it crashes. To stop it, click its icon in the menu bar and choose Quit. The Car Thing goes back to its standby page. To stop it starting at login, turn it off in System Settings, General, Login Items. Its log is `~/Library/Logs/DeskThing.log`, new each time the app starts.
 
 - Keep this folder: the app runs the code in it. After changing the code, quit the app and open it again.
 - Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for Accessibility again.
