@@ -1,4 +1,6 @@
-# Car Thing controller
+# DeskThing
+
+A separate project from [Riprod's DeskThing](https://github.com/ItsRiprod/DeskThing), which it replaces on the device.
 
 Turns a Spotify Car Thing into a desk controller for a Mac. It opens on your Claude and Codex sessions, tells you when one needs you, and opens it on the Mac with a tap. It also controls Zoom and Teams calls, microphone and camera choice, Spotify, volume, a Logitech Litra Glow, and a Logitech C920 webcam.
 
@@ -12,13 +14,17 @@ The Car Thing only shows a page. Everything runs on the Mac and reaches the devi
 
 ## Set up
 
-1. Build the helper: `npm run build`
-2. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
-3. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as DeskThing, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`.
-4. Start the controller: `npm start`
-5. For call buttons, allow the app that starts it (such as Terminal) in System Settings, Privacy & Security, Accessibility.
+1. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
+2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as the original DeskThing by Riprod, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`.
+3. Install the Mac app: `npm run install-app`. It puts DeskThing in your home folder's Applications, opens it, and sets it to start when you log in.
+4. For the call buttons, allow DeskThing in System Settings, Privacy & Security, Accessibility.
 
-Press Control-C to stop. The Car Thing goes back to its standby page.
+The app starts the controller again if it crashes. To stop it, click its icon in the menu bar and choose Quit. The Car Thing goes back to its standby page. To stop it starting at login, turn it off in System Settings, General, Login Items. Its log is `~/Library/Logs/DeskThing.log`, new each time the app starts.
+
+- Keep this folder: the app runs the code in it. After changing the code, quit the app and open it again.
+- Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for Accessibility again.
+- Force Quit leaves the controller running behind the app. Use Quit.
+- To run it in a terminal instead, use `npm run build` once, then `npm start`.
 
 ## Controls
 
@@ -96,18 +102,20 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 
 ## Tests
 
-`npm test` runs all three sets. They need no packages and do not touch your calls, devices, or settings.
+`npm test` runs all four sets. They need no packages and do not touch your calls, devices, or settings.
 
 | Command | Covers |
 |---|---|
 | `npm run test:unit` | Controller logic, session rules, color schemes, Spotify sign-in and errors, request security, and USB link |
 | `npm run test:native` | Which call-window labels may be pressed. "End for all" and "Mute all" must never match. |
+| `npm run test:app` | The Mac app: starting, restarting after a crash, quitting, and its log. It builds the real app and runs a stand-in controller. |
 | `npm run test:e2e` | The real page and server in Chrome, with fake hardware. Set `CHROME` if Chrome is not in Applications. |
 
 ## How it fits together
 
 | Path | Job |
 |---|---|
+| `app/` | The Mac app and its installer |
 | `server.mjs` | Starts everything and sets how often things are checked |
 | `lib/controller.mjs` | State, and every action the page may ask for |
 | `lib/sessions.mjs` | Finds Claude and Codex sessions |

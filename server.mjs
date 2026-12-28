@@ -1,4 +1,4 @@
-// Car Thing controller. Runs on the Mac and shows its page on a Car Thing plugged in over USB.
+// DeskThing. Runs on the Mac and shows its page on a Car Thing plugged in over USB.
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -24,7 +24,7 @@ const helper = name => createHelper(here('bin/helper'), [], { log: (...a) => log
 const hw = helper('hardware'), calls = helper('calls');
 const openUrl = url => run('open', [url]);
 const sessions = createSessionReader({ home: homedir(), DatabaseSync, log, claude: async () => JSON.parse((await run(config.claude, ['agents', '--json'], { timeout: 10000, maxBuffer: 1 << 24 })).stdout) });
-const spotify = createSpotify({ clientId: config.spotifyClientId, redirect: `http://127.0.0.1:${config.port}/spotify/callback`, vault: createVault({ service: 'car-thing-controller-spotify' }), onChange: () => controller.push() });
+const spotify = createSpotify({ clientId: config.spotifyClientId, redirect: `http://127.0.0.1:${config.port}/spotify/callback`, vault: createVault({ service: 'deskthing-spotify' }), onChange: () => controller.push() });
 async function connectSpotify(clientId) { // no Client ID yet: show the setup page on the Mac. Otherwise go straight to Spotify's sign-in.
   if (clientId !== undefined && spotify.setClientId(clientId)) fs.writeFileSync(here('config.json'), JSON.stringify({ ...local, spotifyClientId: clientId }, null, 2) + '\n');
   await openUrl(spotify.state.configured ? spotify.signInUrl() : web.setupPage());

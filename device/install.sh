@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the standby page on a Car Thing, replacing whatever web app is there (for example DeskThing).
+# Installs the standby page on a Car Thing, replacing whatever web app is there (for example the original DeskThing by Riprod).
 #   device/install.sh                  back up the current web app, then install device/webapp
 #   device/install.sh restore FOLDER   put a backed-up web app back
 # Needs adb. Set ADB=/path/to/adb if it is not on your PATH.
