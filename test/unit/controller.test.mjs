@@ -104,7 +104,7 @@ test('unknown actions, names, and devices are refused', async () => {
 
 test('open uses the fixed app list', async () => { const { c, opened } = setup(); await c.run({ do: 'open', app: 'zoom' }); assert.deepEqual(opened, ['us.zoom.xos']); });
 
-const DEFAULT = { mode: 'auto', dark: 'harbor', light: 'paper', sort: 'recent' };
+const DEFAULT = { mode: 'auto', dark: 'harbor', light: 'paper', sort: 'needs' };
 function withSettings(saved) { // `mac` sets what the Mac reports next
   const seen = { dark: true }, kept = [], helper = { send: async cmd => cmd === 'status' ? { output: {}, input: {}, litra: {}, dark: seen.dark } : null };
   const c = createController({ hw: helper, calls: helper, openApp: async () => {}, saved, saveSettings: async s => kept.push({ ...s }) });
@@ -127,8 +127,8 @@ test('picking a scheme from the other mode shows it and switches to that mode', 
 });
 test('changing the sort reorders the list at once', async () => {
   const helper = { send: async () => null }, list = [{ id: 'a', app: 'Codex', title: 'B', status: 'finished', at: 2, earlier: [] }, { id: 'b', app: 'Claude', title: 'A', status: 'waiting', at: 1, earlier: ['z'], url: 'u' }];
-  const c = createController({ hw: helper, calls: helper, openApp: async () => {}, sessions: { read: async () => list, setFront() {}, markSeen() {} } }); await c.poll.sessions(); assert.deepEqual(c.state.sessions.map(s => s.id), ['a', 'b']);
-  await c.run({ do: 'setting', name: 'sort', value: 'needs' }); assert.deepEqual(c.state.sessions.map(s => s.id), ['b', 'a']); assert.equal(c.state.sessions[0].url, undefined, 'links stay on the Mac'); assert.equal(c.state.sessions[0].earlier, 1);
+  const c = createController({ hw: helper, calls: helper, openApp: async () => {}, sessions: { read: async () => list, setFront() {}, markSeen() {} } }); await c.poll.sessions(); assert.deepEqual(c.state.sessions.map(s => s.id), ['b', 'a'], 'what needs you comes first'); assert.equal(c.state.sessions[0].url, undefined, 'links stay on the Mac'); assert.equal(c.state.sessions[0].earlier, 1);
+  await c.run({ do: 'setting', name: 'sort', value: 'recent' }); assert.deepEqual(c.state.sessions.map(s => s.id), ['a', 'b']);
 });
 
 function withSessions(first) { let time = 1000, list = first; const helper = { send: async () => null }, c = createController({ hw: helper, calls: helper, openApp: async () => {}, now: () => time, sessions: { read: async () => list, setFront() {}, markSeen() {} } });
@@ -136,7 +136,7 @@ function withSessions(first) { let time = 1000, list = first; const helper = { s
 const ses = (id, status, at, o = {}) => ({ id, app: 'Claude', title: id, status, at, earlier: [], url: 'u', ...o });
 test('the dot is for what is new: waiting always, finished only if it ended since starting up', async () => {
   const { c, show, fresh } = withSessions([ses('old', 'finished', 500), ses('ask', 'waiting', 400), ses('w', 'working', 900)]); await c.poll.sessions(); assert.equal(fresh(), 'ask');
-  await show([ses('old', 'finished', 500), ses('w', 'finished', 1500), ses('ask', 'waiting', 400)], 2000); assert.equal(fresh(), 'w,ask');
+  await show([ses('old', 'finished', 500), ses('w', 'finished', 1500), ses('ask', 'waiting', 400)], 2000); assert.equal(fresh(), 'ask,w');
 });
 test('clearing takes the dot away but keeps the session, until something new happens in it', async () => {
   const { c, show, fresh } = withSessions([ses('a', 'waiting', 900)]); await c.poll.sessions(); await c.run({ do: 'clear' }); assert.equal(fresh(), ''); assert.equal(c.state.sessions[0].status, 'waiting'); await show([ses('a', 'waiting', 900)], 5000); assert.equal(fresh(), '', 'stays cleared');

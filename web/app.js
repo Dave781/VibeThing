@@ -120,8 +120,8 @@
     var moved = !using || sel.shown !== sel.id; sel.shown = sel.id;
     fill($('rows'), l.map(function (x, i) {
       var b = document.createElement('button'), t = document.createElement('b'), w = document.createElement('small'), a = document.createElement('i');
-      t.textContent = x.title; w.textContent = x.reason + ', ' + x.ago + (x.earlier ? ', and ' + x.earlier + ' earlier' : ''); a.textContent = x.app; a.className = 'app ' + x.app.toLowerCase();
-      b.appendChild(t); b.appendChild(w); b.appendChild(a); b.className = x.status + (i === sel.at ? ' on' : ''); b.onclick = function () { openSession(x.id); }; return b;
+      t.textContent = x.title; w.textContent = x.reason + ', ' + x.ago + (x.earlier ? ', and ' + x.earlier + ' earlier' : ''); b.setAttribute('aria-label', x.app + ', ' + x.title + ', ' + w.textContent);
+      b.appendChild(t); b.appendChild(w); b.appendChild(a); b.className = x.app.toLowerCase() + ' ' + x.status + (i === sel.at ? ' on' : ''); b.onclick = function () { openSession(x.id); }; return b;
     }), sel.at, moved);
   }
   function hideAlert() { alertId = null; clearTimeout(alertTimer); cls('alert', ''); }
@@ -129,7 +129,7 @@
     var now = {}, news = null; s.sessions.forEach(function (x) { if (x.status !== 'waiting' || !x.fresh) return; now[x.id] = true; if (known && !known[x.id] && !news) news = x; }); // only urgent ones interrupt
     known = now; if (alertId && !now[alertId]) hideAlert();
     if (!news || at === 'sessions') return;
-    alertId = news.id; text('alerttitle', news.title); text('alertwhy', news.reason + '. Tap to open.'); text('alertapp', news.app); cls('alertapp', 'app ' + news.app.toLowerCase()); cls('alert', 'on');
+    alertId = news.id; text('alerttitle', news.title); text('alertwhy', news.reason + '. Tap to open.'); cls('alert', 'on ' + news.app.toLowerCase());
     clearTimeout(alertTimer); alertTimer = setTimeout(hideAlert, 12000);
   }
 

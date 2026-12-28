@@ -9,7 +9,6 @@ p { color: var(--quiet); }
 .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-gap: 12px; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 48px; padding: 4px; border-radius: 10px; background: var(--panel); }
 .seg button { padding: 0; background: none; border-radius: 6px; color: var(--quiet); font-size: 24px; } .seg .on { background: var(--strong); color: var(--on-strong); }
-.app { border-radius: 6px; padding: 0 10px; background: var(--claude); color: var(--on-app); font-size: 20px; line-height: 28px; font-style: normal; } .app.codex { background: var(--codex); }
 
 /* top row, one label under each of the five top buttons */
 nav { display: grid; grid-template-columns: repeat(5, 160px); height: 58px; }
@@ -27,11 +26,13 @@ section { display: none; height: 100%; position: relative; } section.on { displa
 /* Lists scroll by finger or knob. They are 12px wider than their rows, so the scroll mark sits in the margin and nothing shifts. */
 #rows, #choices { width: 504px; padding-right: 6px; overflow-x: hidden; overflow-y: scroll; overscroll-behavior: contain; touch-action: pan-y; }
 #rows::-webkit-scrollbar, #choices::-webkit-scrollbar { width: 6px; } #rows::-webkit-scrollbar-thumb, #choices::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--quiet); } #rows::-webkit-scrollbar-track, #choices::-webkit-scrollbar-track { background: none; }
-#rows { height: 320px; margin-top: 14px; } #rows button { display: block; position: relative; width: 100%; height: 74px; margin-bottom: 8px; padding: 0 116px 0 18px; text-align: left; }
+#rows { height: 320px; margin-top: 14px; } #rows button { display: block; position: relative; width: 100%; height: 74px; margin-bottom: 8px; padding: 0 18px 0 54px; text-align: left; }
+#rows .claude, #alert.claude { background: var(--claude); } #rows .codex, #alert.codex { background: var(--codex); } /* the bubble says which app it is */
 #rows b { display: block; font-size: 26px; font-weight: normal; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#rows small { display: block; font-size: 21px; line-height: 27px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #rows .waiting small { color: var(--alert); }
-#rows .app { position: absolute; right: 16px; top: 23px; }
-#rows .on { background: var(--accent); color: var(--on-accent); } #rows .on small { color: var(--on-accent); } #rows .on .app { box-shadow: 0 0 0 3px var(--on-accent); }
+#rows small { display: block; font-size: 21px; line-height: 27px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rows i { position: absolute; left: 19px; top: 28px; width: 18px; height: 18px; border-radius: 9px; } /* priority, in the same colors as the corner dot. Working is a ring, so it does not rely on color. */
+#rows .waiting i { background: var(--alert); } #rows .finished i { background: var(--accent); } #rows .working i { box-shadow: inset 0 0 0 3px var(--quiet); }
+#rows .on { box-shadow: inset 0 0 0 4px var(--text); }
 #clear { display: none; padding-top: 72px; } #clear p { margin-top: 8px; line-height: 1.35; }
 
 /* calls */
@@ -83,7 +84,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px;
 
 /* messages */
 #note, #alert { position: absolute; left: 24px; bottom: 20px; width: 492px; border-radius: 10px; background: var(--strong); color: var(--on-strong); display: none; } #note.on, #alert.on { display: block; }
-#note { padding: 16px 20px; } #alert { height: 88px; padding: 0 116px 0 18px; text-align: left; box-shadow: 0 0 0 4px var(--alert); } #alert .app { position: absolute; right: 16px; top: 30px; }
+#note { padding: 16px 20px; } #alert { height: 88px; padding: 0 18px; text-align: left; color: var(--text); box-shadow: 0 0 0 4px var(--alert); }
 #alert b { display: block; font-weight: normal; font-size: 26px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #alert small { display: block; font-size: 21px; line-height: 28px; }
 
 /* the Spotify pages, which open on the Mac */

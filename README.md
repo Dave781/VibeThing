@@ -43,8 +43,9 @@ Press Control-C to stop. The Car Thing goes back to its standby page.
 | Finished | Ended in the last day, after you last looked at it | Marked unread by the app in the last day |
 | Working | A turn is running | A turn is running |
 
-- The list starts with the most recent. The buttons above it sort by what needs you, by app, or by name, and the choice is remembered.
-- Claude is always purple and Codex is always green.
+- Sessions that need you come first, then the rest by most recent. The buttons above the list change the order, and the choice is remembered.
+- The bubble color is the app: purple for Claude, green for Codex.
+- The circle on the left is the priority: the alert color when it needs you, the finished color when it is done, and a ring while it is working.
 - Scroll with a finger or the knob. When something needs you, it is already selected, so one press opens it.
 
 A dot in the top left corner, on the Sessions button, shows on every screen:
@@ -67,12 +68,12 @@ Choose Auto, Light, or Dark in Settings. Auto follows the Mac, and changes a sec
 
 | Scheme | Mode | For |
 |---|---|---|
-| Harbor (default) | Dark | Most rooms. The widest gap between "selected" and "needs you" among the dark schemes. |
+| Harbor (default) | Dark | Most rooms. The widest gap between "finished" and "needs you" among the dark schemes. |
 | Lamplight | Dark | The original green |
 | Night | Dark | Dark rooms. Black, with dim, warm text. |
 | Paper (default) | Light | Bright rooms |
 
-`npm run test:unit` checks every scheme. Text must meet a contrast of 4.5 to 1, and 7 to 1 for main text. The colors for selected, needs you, Claude, and Codex must also stay apart for normal vision and three kinds of color blindness. To add a scheme, add it to `web/themes.css`, `THEMES` in `lib/controller.mjs`, and the settings section of `web/index.html`.
+`npm run test:unit` checks every scheme. Text must meet a contrast of 4.5 to 1, and 7 to 1 for main text. The colors for finished and needs you, and for Claude and Codex, must also stay apart for normal vision and three kinds of color blindness. To add a scheme, add it to `web/themes.css`, `THEMES` in `lib/controller.mjs`, and the settings section of `web/index.html`.
 
 ## Spotify
 

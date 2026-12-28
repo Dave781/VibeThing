@@ -30,11 +30,11 @@ test('the page uses only colors a scheme defines', () => { const used = new Set(
 
 for (const [name, s] of Object.entries(schemes)) {
   test(`${name}: text is readable`, () => {
-    const need = [['text', 'ground', 7], ['text', 'panel', 7], ['text', 'press', 4.5], ['quiet', 'ground', 4.5], ['quiet', 'panel', 4.5], ['alert', 'panel', 4.5], ['alert', 'ground', 4.5], ['on-accent', 'accent', 4.5], ['on-alert', 'alert', 4.5], ['on-strong', 'strong', 7], ['on-app', 'claude', 4.5], ['on-app', 'codex', 4.5], ['accent', 'ground', 3]];
+    const need = [['text', 'ground', 7], ['text', 'panel', 7], ['text', 'press', 4.5], ['quiet', 'ground', 4.5], ['quiet', 'panel', 4.5], ['alert', 'panel', 4.5], ['alert', 'ground', 4.5], ['on-accent', 'accent', 4.5], ['on-alert', 'alert', 4.5], ['on-strong', 'strong', 7], ['text', 'claude', 7], ['text', 'codex', 7], ['quiet', 'claude', 4.5], ['quiet', 'codex', 4.5], ['alert', 'claude', 3], ['alert', 'codex', 3], ['accent', 'claude', 3], ['accent', 'codex', 3], ['accent', 'ground', 3]];
     const low = need.map(([a, b, min]) => [a, b, min, +contrast(s[a], s[b]).toFixed(2)]).filter(([, , min, got]) => got < min); assert.deepEqual(low, []);
   });
-  test(`${name}: selected, needs you, Claude, and Codex stay apart for every kind of vision`, () => {
-    const close = []; for (const [kind, m] of Object.entries(VISION)) for (const [a, b] of [['accent', 'alert'], ['claude', 'codex'], ['alert', 'claude'], ['alert', 'codex']]) { const d = apart(s[a], s[b], m); if (d < .1) close.push(`${a} and ${b}, ${kind}: ${d.toFixed(3)}`); }
+  test(`${name}: finished and needs you, and Claude and Codex, stay apart for every kind of vision`, () => {
+    const close = []; for (const [kind, m] of Object.entries(VISION)) for (const [a, b] of [['accent', 'alert'], ['claude', 'codex']]) { const d = apart(s[a], s[b], m); if (d < .1) close.push(`${a} and ${b}, ${kind}: ${d.toFixed(3)}`); }
     assert.deepEqual(close, []);
   });
 }
