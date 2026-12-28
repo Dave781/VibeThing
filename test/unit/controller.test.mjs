@@ -114,7 +114,7 @@ test('unknown actions, names, and devices are refused', async () => {
 
 test('open uses the fixed app list', async () => { const { c, opened } = setup(); await c.run({ do: 'open', app: 'zoom' }); assert.deepEqual(opened, ['zoom']); });
 
-const DEFAULT = { mode: 'auto', dark: 'harbor', light: 'violet', sort: 'needs' };
+const DEFAULT = { mode: 'auto', dark: 'violetdark', light: 'violet', sort: 'needs' };
 function withSettings(saved) { // `mac` sets what the Mac reports next
   const seen = { dark: true }, kept = [], helper = { send: async cmd => cmd === 'status' ? { output: {}, litra: {}, dark: seen.dark } : null };
   const c = createController({ hw: helper, calls: helper, openApp: async () => {}, saved, saveSettings: async s => kept.push({ ...s }) });
@@ -126,7 +126,7 @@ test('settings are checked, saved, and restored, and a damaged file falls back t
   await set('sort', 'app'); assert.deepEqual(kept, [{ ...DEFAULT, mode: 'light', sort: 'app' }]); assert.deepEqual(withSettings({}).c.state.settings, DEFAULT);
 });
 test('auto follows the Mac, and remembers a scheme for each mode', async () => {
-  const { c, mac, set } = withSettings({}); assert.equal(c.state.theme, 'harbor'); await mac(false); assert.equal(c.state.theme, 'violet'); await mac(true); await set('theme', 'night'); assert.equal(c.state.settings.mode, 'auto'); await mac(false); assert.equal(c.state.theme, 'violet'); await mac(true); assert.equal(c.state.theme, 'night');
+  const { c, mac, set } = withSettings({}); assert.equal(c.state.theme, 'violetdark'); await mac(false); assert.equal(c.state.theme, 'violet'); await mac(true); await set('theme', 'night'); assert.equal(c.state.settings.mode, 'auto'); await mac(false); assert.equal(c.state.theme, 'violet'); await mac(true); assert.equal(c.state.theme, 'night');
 });
 test('light and dark stay put whatever the Mac does', async () => {
   const { c, mac, set } = withSettings({ dark: 'lamplight' }); await mac(true); await set('mode', 'light'); assert.equal(c.state.theme, 'violet'); await mac(false); await mac(true); assert.equal(c.state.theme, 'violet');

@@ -23,7 +23,7 @@ function seen(hex, matrix) { // OKLab, after simulating the vision
 const apart = (a, b, matrix) => Math.hypot(...seen(a, matrix).map((x, i) => x - seen(b, matrix)[i]));
 
 test('the schemes in the file, the settings screen, and the controller are the same', () => {
-  const names = Object.keys(THEMES); assert.deepEqual(Object.keys(schemes), names); assert.deepEqual([...web('index.html').matchAll(/data-theme="(\w+)"/g)].map(m => m[1]), names); assert.equal(DEFAULTS.dark, names[0]);
+  const names = Object.keys(THEMES); assert.deepEqual(Object.keys(schemes), names); assert.deepEqual([...web('index.html').matchAll(/data-theme="(\w+)"/g)].map(m => m[1]), names); assert.deepEqual([DEFAULTS.light, DEFAULTS.dark], names.slice(0, 2), 'the matching pair is first, and the default');
   for (const [name, s] of Object.entries(schemes)) assert.equal(luminance(s.ground) > .5 ? 'light' : 'dark', THEMES[name], name + ' is filed under the right mode');
   for (const [name, s] of Object.entries(schemes)) assert.deepEqual(Object.keys(s), Object.keys(schemes.harbor), name + ' defines every color');
 });
@@ -37,7 +37,7 @@ test('the light scheme is white, with cool grays', () => { const [r, g, b] = lin
 
 for (const [name, s] of Object.entries(schemes)) {
   const low = need => need.map(([a, b, min]) => [a, b, min, +contrast(s[a], s[b]).toFixed(2)]).filter(([, , min, got]) => got < min), light = THEMES[name] === 'light';
-  test(`${name}: text is readable`, () => assert.deepEqual(low([['text', 'ground', 7], ['text', 'panel', 7], ['text', 'soft', 7], ['quiet', 'ground', 4.5], ['quiet', 'panel', 4.5], ['on-accent', 'accent', 4.5], ['on-strong', 'strong', 7], ['muted-text', 'ground', 4.5],
+  test(`${name}: text is readable`, () => assert.deepEqual(low([['text', 'ground', 7], ['text', 'panel', 7], ['text', 'soft', 7], ['quiet', 'ground', 4.5], ['quiet', 'panel', 4.5], ['on-accent', 'accent', 4.5], ['on-strong', 'strong', 7], ['muted-text', 'ground', 4.5], ['muted-text', 'panel', 4.5],
     ['text', 'claude', 7], ['text', 'codex', 7], ['quiet', 'claude', 4.5], ['quiet', 'codex', 4.5], ['on-need', 'need', 7], ['on-done', 'done', 4], ['on-muted', 'muted', 4]]), [])); // the last two are the app's own white on blue and red, for large words
   test(`${name}: buttons, status, and the dial stand out from what is behind them`, () => assert.deepEqual(low([['panel', 'ground', light ? 1.25 : 1.15], ['accent', 'ground', 3], ...['ground', 'claude', 'codex'].flatMap(on => [['need-edge', on, 3], ['done', on, 3], ['busy', on, 2.7]])]), []));
   test(`${name}: Claude and Codex differ slightly for every kind of vision, neither is bright, and Codex is not green`, () => {
