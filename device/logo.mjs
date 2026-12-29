@@ -9,7 +9,7 @@ import { crc32 } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { findSerial } from '../lib/device.mjs';
 
-const HEAD = 64, ITEM = 0x27051956, NAME = 'bootup_spotify', TEMP = '/tmp/deskthing-logo';
+const HEAD = 64, ITEM = 0x27051956, NAME = 'bootup_spotify', TEMP = '/tmp/vibething-logo';
 // Swaps one picture for another of exactly the same kind and size, so nothing else in the storage moves or changes.
 export function withPicture(storage, picture) {
   const no = why => { throw new Error(`${why}. Nothing was changed.`); }, u32 = at => storage.readUInt32LE(at);

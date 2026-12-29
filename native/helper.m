@@ -1,4 +1,4 @@
-// DeskThing: native macOS helper.
+// VibeThing: native macOS helper.
 // Reads one JSON command per line on stdin, writes one JSON reply per line on stdout.
 #import <Cocoa/Cocoa.h>
 #import <CoreAudio/CoreAudio.h>

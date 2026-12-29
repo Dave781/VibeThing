@@ -1,6 +1,7 @@
-<img src="brand/app-icon.png" alt="" width="96">
-
-# DeskThing
+<h1><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/VibeThing-reverse.svg">
+  <img src="brand/VibeThing.svg" alt="VibeThing" width="320">
+</picture></h1>
 
 A separate project from [Riprod's DeskThing](https://github.com/ItsRiprod/DeskThing), which it replaces on the device.
 
@@ -18,17 +19,17 @@ The Car Thing only shows a page. Everything runs on the Mac and reaches the devi
 
 1. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
 2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as the original DeskThing by Riprod, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`. It also installs a small script that [reconnects USB](#if-the-connection-drops) when it gets stuck.
-   - Optional: `node device/logo.mjs` puts the DeskThing logo on the first picture the Car Thing shows when it gets power. It saves the old pictures in `device-backup/`, changes only that one picture, and puts the old ones back if the new one does not save correctly. It works only on custom firmware that stores its pictures without an overall checksum, and changes nothing on any other.
-3. Install the Mac app: `npm run install-app`. It puts DeskThing in Applications, opens it, and sets it to start when you log in.
-4. Allow DeskThing in two places in System Settings, Privacy & Security:
+   - Optional: `node device/logo.mjs` puts the VibeThing logo on the first picture the Car Thing shows when it gets power. It saves the old pictures in `device-backup/`, changes only that one picture, and puts the old ones back if the new one does not save correctly. It works only on custom firmware that stores its pictures without an overall checksum, and changes nothing on any other.
+3. Install the Mac app: `npm run install-app`. It puts VibeThing in Applications, opens it, and sets it to start when you log in.
+4. Allow VibeThing in two places in System Settings, Privacy & Security:
    - **Calendars**, for meeting alerts.
    - **System & App Protection Override**, for the call buttons. Choose Zoom and Teams, and set each to Always. Before macOS 27.3 it was one switch for every app, called Accessibility in older versions. Play and pause, and noticing when you close an alert on the Mac, use the same permission and may need more than those two apps.
 5. To choose which calendar alerts you, see [Meeting alerts](#meeting-alerts).
 
-The app starts the controller again if it crashes. To stop it, click its icon in the menu bar and choose Quit. The Car Thing goes back to its standby page. To stop it starting at login, turn it off in System Settings, General, Login Items. Its log is `~/Library/Logs/DeskThing.log`, new each time the app starts.
+The app starts the controller again if it crashes. To stop it, click its icon in the menu bar and choose Quit. The Car Thing goes back to its standby page. To stop it starting at login, turn it off in System Settings, General, Login Items. Its log is `~/Library/Logs/VibeThing.log`, new each time the app starts.
 
 - Keep this folder: the app runs the code in it. After changing the code, quit the app and open it again.
-- Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for both permissions again. If DeskThing is already on in those lists but does not work, turn it off and on.
+- Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for both permissions again. If VibeThing is already on in those lists but does not work, turn it off and on.
 - Force Quit leaves the controller running behind the app. Use Quit.
 - To run it in a terminal instead, use `npm run build` once, then `npm start`.
 
@@ -49,7 +50,7 @@ Nothing needs pressing. After a replug, the screen comes back by itself.
 
 - **The page** covers itself with the logo and "Waiting for the computer" when it has heard nothing for 15 seconds, so buttons that cannot work are not on the screen. Presses during that time are dropped, never sent late.
 - **The Mac** looks for the Car Thing every 4 seconds, and every 15 after a minute.
-- **The Car Thing** can stay silent when USB drops but the power does not. `usb-recovery.sh` runs on the device and connects USB again from its side after 30 seconds without an answer from the controller. In tests on a real one, the screen was back in 33 to 50 seconds. If a computer is connected but not running DeskThing, it tries less and less often, up to every 5 minutes. Each try interrupts `adb` for a few seconds.
+- **The Car Thing** can stay silent when USB drops but the power does not. `usb-recovery.sh` runs on the device and connects USB again from its side after 30 seconds without an answer from the controller. In tests on a real one, the screen was back in 33 to 50 seconds. If a computer is connected but not running VibeThing, it tries less and less often, up to every 5 minutes. Each try interrupts `adb` for a few seconds.
 
 ## Controls
 
@@ -127,7 +128,7 @@ An alert comes up ten minutes before a meeting, on whatever screen you are on. W
 - Meetings come from the calendars in the Mac's Calendar app. For a Google calendar, add the account in System Settings, Internet Accounts, and turn on Calendars.
 - To be alerted by one calendar only, set `calendar` in `config.json` to its name. For a Google account's main calendar, that is the email address.
 - A calendar entry with nobody else invited and no call link shows here only when the Mac alerts you to it.
-- Alerts the Mac shows from Calendar, or from Google Calendar in a browser, appear here as well, even for a calendar DeskThing cannot read. It only reads them, and never closes one on the Mac. Reading them uses the same permission as the call buttons. Every other notification is ignored, and its text goes nowhere.
+- Alerts the Mac shows from Calendar, or from Google Calendar in a browser, appear here as well, even for a calendar VibeThing cannot read. It only reads them, and never closes one on the Mac. Reading them uses the same permission as the call buttons. Every other notification is ignored, and its text goes nowhere.
 
 ## Color schemes
 
@@ -196,7 +197,7 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 | `native/nowplaying.js` | Reads the current track from macOS |
 | `windows/` | The Windows app and helper. Not tested. |
 | `web/` | The page, written for the Car Thing's Chromium 69. `touch.js` handles finger taps. |
-| `brand/` | The logo, and the app and menu bar icons made from it |
+| `brand/` | The logo for light and dark backgrounds, and the app, menu bar, browser, and Windows icons |
 | `device/` | Standby page, USB recovery, startup picture, and their installers |
 
 The icons are from [Font Awesome Free](https://fontawesome.com/license/free), under CC BY 4.0. The Litra commands come from [litra-rs](https://docs.rs/crate/litra/3.3.0/source/src/lib.rs).

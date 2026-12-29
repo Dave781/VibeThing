@@ -181,8 +181,8 @@
   }
   const micWait = () => call() && s.pending.mic && (call().muted ? 'Unmuting' : 'Muting');
   const HELP = { // the first thing that needs fixing
-    trust: 'Turn on System & App Protection Override for DeskThing in System Settings, Privacy & Security, to use the call buttons.',
-    denied: 'Turn on Calendars for DeskThing in System Settings, Privacy & Security, to get meeting alerts.',
+    trust: 'Turn on System & App Protection Override for VibeThing in System Settings, Privacy & Security, to use the call buttons.',
+    denied: 'Turn on Calendars for VibeThing in System Settings, Privacy & Security, to get meeting alerts.',
     missing: 'Add your work calendar in System Settings, Internet Accounts, to get meeting alerts.',
     ok: '',
   };
