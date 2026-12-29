@@ -44,7 +44,7 @@ The app starts the controller again if it crashes. To stop it, click its icon in
 
 This is optional. Music, volume, and play controls work without it, for any app on the Mac.
 
-1. On the Spotify side of the Music screen, tap Connect Spotify. A page opens on the Mac.
+1. On the Music screen, tap the Spotify logo, then Connect Spotify. A page opens on the Mac.
 2. Follow its steps to make a Client ID. Spotify [requires Premium](https://developer.spotify.com/documentation/web-api/concepts/access-tiers) for this.
 3. Choose Agree on Spotify's page.
 
