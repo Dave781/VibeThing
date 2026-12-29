@@ -3,7 +3,7 @@
   const key = location.hash.slice(1), $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
   const page = document.documentElement.dataset; // page.theme is the color scheme on screen
   const DESK = ['light', 'camera', 'settings'], THEMES = all('#schemes button').map(b => b.dataset.theme);
-  let s = null, at = 'sessions', trail = [], desk = 'light', source = 'computer', pick = null, direct = false, touched = 0; // s: the Mac's latest state. source: whose music. direct: Settings was opened by the fifth button, not from Desk. touched: last use
+  let s = null, at = 'sessions', trail = [], desk = 'light', source = 'computer', pick = null, direct = false, touched = 0, lost = false; // s: the Mac's latest state. lost: nothing has been heard from it for a while. source: whose music. direct: Settings was opened by the fifth button, not from Desk. touched: last use
 
   // ---------- small helpers
   const el = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text });
@@ -252,8 +252,8 @@
     turnTimer = setTimeout(() => { const t = turned; turned = 0; turnTimer = null; if (t) (TURN[at] || volume)(t); }, 60);
   }
   const KEYS = { 1: () => button('sessions'), 2: () => button('calls'), 3: () => button('music'), 4: () => button('desk'), m: corner, Enter: () => covered() ? clearMeeting() : pick ? choose(pick.at) : PRESS[at](), Escape: () => covered() ? clearMeeting() : back() };
-  addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaX || e.deltaY; if (d && s) turn(Math.sign(d)); }, { passive: false });
-  addEventListener('keydown', e => { const job = KEYS[e.key]; if (!job || !s) return; e.preventDefault(); if (!e.repeat) job(); }); // a held key must not reach the browser either, which would press whatever has focus
+  addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaX || e.deltaY; if (d && s && !lost) turn(Math.sign(d)); }, { passive: false });
+  addEventListener('keydown', e => { const job = KEYS[e.key]; if (!job || !s) return; e.preventDefault(); if (!e.repeat && !lost) job(); }); // a held key must not reach the browser either, which would press whatever has focus
   addEventListener('contextmenu', e => e.preventDefault());
   // any use counts as activity. After two quiet minutes outside a call, go back to sessions.
   ['keydown', 'wheel', 'mousedown', 'touchstart'].forEach(n => addEventListener(n, () => { touched = Date.now(); }, { capture: true, passive: true }));
@@ -274,9 +274,17 @@
   const slide = (id, send) => { let timer = null; $(id).oninput = () => { dragging = id; timer = timer || setTimeout(() => { timer = null; send(Number($(id).value)); }, 80); }; $(id).onchange = () => setTimeout(() => { dragging = null; }, 600); };
   slide('warmth', temperature => lamp({ temperature })); slide('cambright', value => webcam('brightness', { value })); slide('camcontrast', value => webcam('contrast', { value }));
 
-  const es = new EventSource('/events?k=' + encodeURIComponent(key));
-  es.onmessage = e => { s = JSON.parse(e.data); show('boot', false); watchSessions(); watchCall(); draw(); };
-  es.onopen = () => act({ do: 'screen', name: at }); // again after every reconnect, so what this screen shows keeps being read
-  es.onerror = () => note('Waiting for the computer.');
+  // The computer is heard from every 5 seconds. After 15 of silence the connection is dead, even if the browser has not noticed.
+  // Then the screen is covered, because buttons that do nothing look like working ones, and a new connection is tried until one answers.
+  let es, heardAt;
+  function listen() {
+    if (es) es.close(); heardAt = Date.now(); es = new EventSource('/events?k=' + encodeURIComponent(key));
+    es.addEventListener('beat', () => { heardAt = Date.now(); });
+    es.onmessage = e => { heardAt = Date.now(); s = JSON.parse(e.data); lost = false; show('boot', false); watchSessions(); watchCall(); draw(); };
+    es.onopen = () => act({ do: 'screen', name: at }); // again after every reconnect, so what this screen shows keeps being read
+    es.onerror = () => { if (!lost) note('Waiting for the computer.'); }; // once lost, the cover says it
+  }
+  setInterval(() => { if (Date.now() - heardAt > 15000) { lost = true; cls('note', ''); text('bootword', 'Waiting for the computer'); show('boot', true); listen(); } }, 5000);
+  listen();
   open('sessions');
 })();

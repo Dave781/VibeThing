@@ -17,7 +17,8 @@ The Car Thing only shows a page. Everything runs on the Mac and reaches the devi
 ## Set up
 
 1. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
-2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as the original DeskThing by Riprod, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`.
+2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as the original DeskThing by Riprod, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`. It also installs a small script that [reconnects USB](#if-the-connection-drops) when it gets stuck.
+   - Optional: `node device/logo.mjs` puts the DeskThing logo on the first picture the Car Thing shows when it gets power. It saves the old pictures in `device-backup/`, changes only that one picture, and puts the old ones back if the new one does not save correctly. It works only on custom firmware that stores its pictures without an overall checksum, and changes nothing on any other.
 3. Install the Mac app: `npm run install-app`. It puts DeskThing in Applications, opens it, and sets it to start when you log in.
 4. Allow DeskThing in two places in System Settings, Privacy & Security:
    - **Calendars**, for meeting alerts.
@@ -41,6 +42,14 @@ With Node 24 and `adb` on your PATH, `npm run install-app:windows` should build 
 - The camera is chosen in Zoom itself, not from the Car Thing.
 - There are no meeting alerts.
 - `device/install.sh` and the `native` and `app` tests are for the Mac only.
+
+## If the connection drops
+
+Nothing needs pressing. After a replug, the screen comes back by itself.
+
+- **The page** covers itself with the logo and "Waiting for the computer" when it has heard nothing for 15 seconds, so buttons that cannot work are not on the screen. Presses during that time are dropped, never sent late.
+- **The Mac** looks for the Car Thing every 4 seconds, and every 15 after a minute.
+- **The Car Thing** can stay silent when USB drops but the power does not. `usb-recovery.sh` runs on the device and connects USB again from its side after 30 seconds without an answer from the controller. In tests on a real one, the screen was back in 33 to 50 seconds. If a computer is connected but not running DeskThing, it tries less and less often, up to every 5 minutes. Each try interrupts `adb` for a few seconds.
 
 ## Controls
 
@@ -177,6 +186,6 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 | `windows/` | The Windows app and helper. Not tested. |
 | `web/` | The page, written for the Car Thing's Chromium 69. `touch.js` handles finger taps. |
 | `brand/` | The logo, and the app and menu bar icons made from it |
-| `device/` | Standby page and its installer |
+| `device/` | Standby page, USB recovery, startup picture, and their installers |
 
 The icons are from [Font Awesome Free](https://fontawesome.com/license/free), under CC BY 4.0. The Litra commands come from [litra-rs](https://docs.rs/crate/litra/3.3.0/source/src/lib.rs).
