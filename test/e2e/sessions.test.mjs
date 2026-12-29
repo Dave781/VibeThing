@@ -79,6 +79,16 @@ test('the mark on the left is an amber, blue, or violet dot, and an empty ring w
   assert.match(await x.b.run("getComputedStyle(document.querySelector('#rows .idle i')).boxShadow"), /inset/);
   await x.set({ dark: false }); await becomes(() => x.b.run("getComputedStyle(document.querySelector('#rows .working i')).backgroundColor"), 'rgb(99, 41, 183)'); // deeper on a light background
 });
+test('a gray icon on the right marks a chat, a branch, and an open pull request, and nothing else', async () => {
+  const long = { title: 'A very long session title that keeps going well past the edge' }; await x.show([session(1, 'finished', { icon: 'pr', ...long }), session(3, 'idle', { icon: 'branch', at: 9, ...long }), session(5, 'idle', { app: 'ChatGPT', reason: 'Chat', icon: 'chat', at: 8, ...long }), session(7, 'idle', { at: 7 })]); await x.b.sees('#rows button:nth-child(4) b', 'Task 7');
+  const c = await x.b.run("[...document.querySelectorAll('#rows button')].map(e => { const g = e.querySelector('svg'), p = e.getBoundingClientRect(), t = e.querySelector('b').getBoundingClientRect(), u = g && g.querySelector('use'), r = g && u.getBoundingClientRect(); return { is: g && u.getAttribute('href'), gray: g && getComputedStyle(g).fill === getComputedStyle(e.querySelector('small')).color, clear: !g || r.width > 15 && r.height > 15 && r.left >= t.right + 8 && r.right <= p.right - 12 && Math.abs((r.top + r.bottom) / 2 - (p.top + p.bottom) / 2) <= 1, says: e.getAttribute('aria-label').split(', ').slice(2).join(', ') }; })");
+  assert.deepEqual(c.map(r => [r.is, r.gray, r.says]), [['#i-pr', true, 'Finished, 3 min ago, open pull request'], ['#i-branch', true, 'Reviewed, 3 min ago, branch with no pull request'], ['#i-chat', true, 'Chat, 3 min ago'], [null, null, 'Reviewed, 3 min ago']]); assert.ok(c.every(r => r.clear), JSON.stringify(c));
+  const wide = await x.b.run("[...document.querySelectorAll('#rows b')].map(e => e.getBoundingClientRect().width)"); assert.ok(wide[3] > wide[0], 'a row without one keeps its full width');
+});
+test('a chat is quiet, has the bubble of its app, and opens in ChatGPT', async () => {
+  await x.show([]); await x.show([session(5, 'idle', { app: 'ChatGPT', reason: 'Chat', icon: 'chat', at: soon() }), session(2, 'idle')]); await x.b.sees('#rows b', 'Task 5'); assert.equal(await dot(), ' '); await x.b.sees('#what', 'All clear'); await x.b.sees('#rows small', '3 min ago');
+  const [chat, codex] = await x.b.run("[...document.querySelectorAll('#rows button')].map(e => getComputedStyle(e).backgroundColor)"); assert.equal(chat, codex); await x.b.tap('#rows button'); await x.b.sees('#note', 'Opened in ChatGPT on your computer.'); assert.deepEqual(x.urls, ['app://open/5']);
+});
 test('the blink is slow, has two steps, and does not start over when the list changes', async () => {
   const mark = "document.querySelector('#rows .waiting i')"; await x.show([session(1, 'waiting')]); await x.b.sees('#rows b', 'Task 1');
   const [length, looks] = await x.b.run(`(() => { const e = ${mark}, [a] = e.getAnimations(), length = parseFloat(getComputedStyle(e).animationDuration) * 1000, looks = []; a.pause(); for (let t = 0; t < length; t += 20) { a.currentTime = t; looks.push(getComputedStyle(e).opacity); } return [length, looks]; })()`);

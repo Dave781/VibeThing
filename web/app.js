@@ -7,6 +7,7 @@
 
   // ---------- small helpers
   const el = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text });
+  const glyph = name => { const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.appendChild(document.createElementNS(g.namespaceURI, 'use')).setAttribute('href', '#i-' + name); return g; };
   const text = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
   // A button with an icon keeps its words for screen readers, and touch.js reads them to notice that its job changed.
   const word = (id, t) => text(id + 'word', t), icon = (id, name) => { const u = $(id + 'icon'); if (u.getAttribute('href') !== '#i-' + name) u.setAttribute('href', '#i-' + name); };
@@ -140,9 +141,9 @@
     light('sort', s.settings.sort); $('clear').style.display = l.length ? 'none' : 'block'; show('rows', l.length); show('sorts', l.length); if (scrolling()) return;
     fill($('rows'), l, x => {
       // The mark already says finished, working, or reviewed, so only a question is spelled out.
-      const why = `${x.reason}, ${x.ago}`, brief = x.status === 'waiting' ? why : x.status === 'working' ? 'Working' : x.ago, b = row([el('b', x.title), el('small', brief), el('i')], `${x.app.toLowerCase()} ${x.status}${x.reviewed ? ' seen' : ''}`, () => openSession(x.id));
+      const why = `${x.reason}, ${x.ago}`, brief = x.status === 'waiting' ? why : x.status === 'working' ? 'Working' : x.ago, b = row([el('b', x.title), el('small', brief), ...(x.icon ? [glyph(x.icon)] : []), el('i')], `${x.app.toLowerCase()} ${x.status}${x.reviewed ? ' seen' : ''}${x.icon ? ' tagged' : ''}`, () => openSession(x.id));
       b.lastChild.style.animationDelay = -(Date.now() % 2400) + 'ms'; // any change rebuilds the list, so the blink follows the clock instead of starting over. 2400 is its length in style.css
-      b.setAttribute('aria-label', `${x.app}, ${x.title}, ${why}`); return b;
+      b.setAttribute('aria-label', `${x.app}, ${x.title}, ${why}${{ pr: ', open pull request', branch: ', branch with no pull request' }[x.icon] || ''}`); return b;
     }, sel.at, !using || sel.shown !== sel.id);
     sel.shown = sel.id;
   }

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { claudeSessions, codexSessions, readTail, group, SORTS, ago, createSessionReader } from '../../lib/sessions.mjs';
+import { claudeSessions, codexSessions, chatGptChats, unfinished, readTail, group, SORTS, ago, createSessionReader } from '../../lib/sessions.mjs';
 
 const NOW = 1.8e12, MIN = 6e4, DAY = 864e5, id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const record = (n, o = {}) => ({ sessionId: 'local_' + id(n), cliSessionId: id(n), title: 'Task ' + n, isArchived: false, lastFocusedAt: NOW - 60 * MIN, lastTurnEdgeAt: NOW - 5 * MIN, lastActivityAt: NOW - 5 * MIN, ...o });
@@ -44,6 +44,18 @@ test('Claude: links use checked ids only', () => {
   assert.equal(claude([record(1)])[0].url, 'claude://claude.ai/epitaxy/local_' + id(1));
   assert.equal(claude([], [{ sessionId: id(2), status: 'waiting', name: 'In a terminal' }])[0].url, 'claude://resume?session=' + id(2));
   assert.deepEqual(claude([record(1, { sessionId: 'local_x/../../y?z' })], [{ sessionId: 'x&y', status: 'waiting' }]), []);
+});
+
+test('Claude: the icon says which code is not finished, an open pull request before a branch, and nothing once it is merged', () => {
+  const pr = (state, branch, o) => ({ state, branch, ...o }), is = (want, prs, workedBranches, why) => assert.equal(unfinished({ prs, workedBranches }), want, why);
+  is(undefined, undefined, undefined, 'no code'); is(undefined, null, null); is(undefined, [], ['main', 'master', ''], 'only the main branch'); is('branch', undefined, ['main', 'fix-login']); is('branch', [], ['team/main'], 'a branch that only ends like the main one');
+  is('pr', [pr('OPEN', 'fix-login')], ['fix-login']); is('pr', [pr('MERGED', 'a'), pr('OPEN', 'b')], ['a', 'b', 'c'], 'before a branch'); for (const state of ['MERGED', 'CLOSED']) is(undefined, [pr(state, 'fix-login')], ['fix-login'], state);
+  is('branch', [pr('MERGED', 'a')], ['a', 'b'], 'a new branch after the merge'); is(undefined, [pr('OPEN', 'theirs', { onlySeen: true })], [], 'only read about'); is(undefined, [pr('OPEN', 'a', { dismissed: true })], ['a'], 'dismissed in Claude');
+  assert.equal(claude([record(1, { prs: [pr('OPEN', 'a')] })])[0].icon, 'pr');
+});
+test('ChatGPT: chats of the last day are listed, and never ask for you', () => {
+  const [c, ...rest] = chatGptChats([{ id: id(1), title: ' A  chat ', at: NOW - 5 * MIN }, { id: id(2), title: 'Old', at: NOW - DAY }, { id: 'x/../y', title: 'Bad id', at: NOW }], NOW); assert.deepEqual(rest, []);
+  assert.deepEqual([c.app, c.title, c.icon, c.status, c.at, c.url], ['ChatGPT', 'A chat', 'chat', 'idle', NOW - 5 * MIN, 'https://chatgpt.com/c/' + id(1)]);
 });
 
 const line = (type, payload, timestamp) => JSON.stringify({ timestamp, type, payload }), event = (type, at) => line('event_msg', { type }, at && new Date(at).toISOString());
@@ -131,6 +143,14 @@ test('Codex databases are opened only when they have changed, and a busy one kee
   add(1); assert.equal(await titles(), 'Thread 1'); assert.equal(x.opened, 2); await titles(); assert.equal(x.opened, 2, 'nothing changed');
   x.locked = true; add(2); assert.equal(await titles(), 'Thread 1'); assert.deepEqual(x.logs, ['Codex threads: database is locked']); x.locked = false; assert.equal(await titles(), 'Thread 1,Thread 2'); assert.equal(x.opened, 3, 'only the one that changed');
   x.open(2); assert.equal(await titles(), 'Thread 2', 'closed in Codex, although the database is the same'); assert.equal(x.opened, 4);
+});
+test('chats come from the ChatGPT app\'s list on disk, leave after a day, and never hide the rest', async t => {
+  const x = disk(t); x.save(record(1, { prs: [{ state: 'MERGED', branch: 'a' }], workedBranches: ['a', 'b'] })); const rows = async () => (await x.reader.read()).map(s => [s.title, s.icon, s.ago].join()), mine = 'Task 1,branch,5 min ago'; assert.deepEqual(await rows(), [mine], 'without the app');
+  const file = path.join(x.codex, 'sqlite/codex.db'); fs.mkdirSync(path.dirname(file)); const db = new DatabaseSync(file); t.after(() => db.close()); db.exec('create table local_thread_catalog (host_id, thread_id, display_title, source_updated_at, missing_candidate)');
+  const add = (n, title, { host = 'chatgpt:account', ago = 2 * MIN, gone = 0 } = {}) => db.prepare('insert into local_thread_catalog values (?, ?, ?, ?, ?)').run(host, id(n), title, (NOW - ago) / 1000, gone);
+  add(1, 'New chat'); add(2, 'Older chat', { ago: 23 * 60 * MIN }); add(3, 'Last week', { ago: 7 * DAY }); add(4, 'Deleted', { gone: 1 }); add(5, 'A Codex thread', { host: 'local' });
+  assert.deepEqual(await rows(), [mine, 'New chat,chat,2 min ago', 'Older chat,chat,23 hr ago']); assert.equal(x.opened, 1); x.time += 2 * 60 * MIN; assert.deepEqual((await rows()).map(r => r.split(',')[0]), ['Task 1', 'New chat'], 'a day has passed for the older one'); assert.equal(x.opened, 1, 'and nothing was read again');
+  db.exec('drop table local_thread_catalog'); const y = createSessionReader({ claudeFolders: () => [path.join(x.home, 'claude')], claudeApp: 'claude', claudeHome: x.home, codex: x.codex, DatabaseSync, now: () => NOW, claude: async () => [], log: m => x.logs.push(m) }); assert.deepEqual([(await y.read()).length, (await y.read()).length], [1, 1]); assert.equal(x.logs.length, 1); assert.match(x.logs[0], /^ChatGPT chats: /);
 });
 test('when asking Claude fails, the last answer stands and it is asked again half a minute later', async t => {
   const x = disk(t); x.save(record(1)); x.live = [{ sessionId: id(1), status: 'waiting' }]; x.touch('sessions/1.json'); const status = async () => (await x.reader.read())[0].status; assert.equal(await status(), 'waiting');

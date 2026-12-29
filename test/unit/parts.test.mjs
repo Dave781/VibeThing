@@ -100,3 +100,8 @@ test('the page avoids syntax the Car Thing browser (Chromium 69) cannot read', (
   const web = f => fs.readFileSync(path.join(import.meta.dirname, '../../web', f), 'utf8');
   assert.doesNotMatch(web('app.js'), /\?\.[a-z([]|\?\?|\|\|=|&&=|\.replaceAll\(|\.at\(|replaceChildren|structuredClone/); assert.doesNotMatch(web('style.css'), /:is\(|:where\(|:has\(|\binset:|aspect-ratio|clamp\(|(^|[^-])gap:/m);
 });
+
+test('on a Mac a chat opens in the ChatGPT app, and everything else the usual way', { skip: process.platform !== 'darwin' }, async () => {
+  const { default: platform } = await import('../../lib/platform.mjs'); assert.deepEqual(platform.open('https://chatgpt.com/c/1'), ['open', '-b', 'com.openai.codex', 'https://chatgpt.com/c/1']);
+  for (const url of ['claude://claude.ai/epitaxy/local_1', 'https://accounts.spotify.com/authorize', 'https://chatgpt.com.example.org/c/1']) assert.deepEqual(platform.open(url), ['open', url]);
+});

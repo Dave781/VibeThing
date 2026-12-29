@@ -35,7 +35,8 @@ section { display: none; height: 100%; position: relative; } section.on { displa
 
 /* sessions. One with nothing to check is quieter, so what needs checking stands out. */
 #rows button { padding: 0 18px 0 54px; } #rows .idle b { color: var(--quiet); }
-#rows .claude, #alert.claude { background: var(--claude); } #rows .codex, #alert.codex { background: var(--codex); } /* the bubble says which app it is */
+#rows .claude, #alert.claude { background: var(--claude); } #rows .codex, #rows .chatgpt, #alert.codex { background: var(--codex); } /* the bubble says which app it is. ChatGPT and Codex are one app */
+#rows .tagged { padding-right: 56px; } #rows svg { position: absolute; right: 18px; top: 24px; width: 26px; height: 26px; fill: var(--quiet); } /* a chat, or code that is not finished */
 /* Status, with the Claude app's shapes and, except for violet, its colors: an empty ring is idle, and a violet dot is working. An amber one blinks slowly until you answer, and is smaller once you have looked. */
 #rows i { position: absolute; left: 18px; top: 28px; width: 18px; height: 18px; border-radius: 9px; box-shadow: inset 0 0 0 3px var(--quiet); }
 #rows .waiting i { background: var(--need); box-shadow: inset 0 0 0 2px var(--need-edge); animation: flash 2.4s steps(1) infinite; } #rows .finished i { background: var(--done); box-shadow: none; } #rows .working i { background: var(--busy); box-shadow: none; }
