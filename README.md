@@ -3,21 +3,37 @@
   <img src="brand/VibeThing.svg" alt="VibeThing" width="320">
 </picture></h1>
 
-A separate project from [Riprod's DeskThing](https://github.com/ItsRiprod/DeskThing), which it replaces on the device.
-
 Turns a Spotify Car Thing into a desk controller for a Mac. It opens on your Claude and Codex sessions, tells you when one needs you, and opens it on the Mac with a tap. It also alerts you to meetings, and controls Zoom and Teams calls, microphone and camera choice, music and volume, Spotify, a Logitech Litra Glow, and a Logitech C920 webcam.
 
 The Car Thing only shows a page. Everything runs on the Mac and reaches the device over USB. Nothing leaves the Mac except requests to Spotify, and only if you connect it.
 
+| | |
+|---|---|
+| ![The Sessions screen on a Car Thing, listing four finished sessions](docs/sessions.jpg) | ![The Calls screen during a Zoom call, with mute, camera, hand, and leave buttons](docs/calls.jpg) |
+| **Sessions.** What needs you, first. | **Calls.** Mute, camera, hand, and leave. |
+| ![The Music screen, with play and skip buttons and the volume at 81](docs/music.jpg) | ![A meeting alert that fills the screen](docs/meeting.jpg) |
+| **Music.** The knob is the volume. | **Meetings.** An alert you will not miss. |
+
+The session, song, and meeting names in these photos are made up.
+
+## Before you start
+
+- **It changes the software on your Car Thing.** It replaces the web app, adds a startup script, and, if you choose, replaces the startup picture. It makes backups first, but something can still go wrong, and it could leave the Car Thing unusable. You do this at your own risk.
+- **It needs custom firmware** that lets `adb` in. This project does not include any, or show how to install it.
+- **It has been tried on one Car Thing and one Mac**, with macOS 27.3. Teams has not been tried in a live call, and the Windows version has never been run.
+- **It can press buttons in your calls.** Read [what it can do on your Mac](SECURITY.md) before you allow it.
+- **It relies on files that are not public formats**, from the Claude and ChatGPT apps. An update to either can break the session list.
+
 ## What you need
 
-- A Mac with Node 24 or later and Xcode's command line tools
+- A Mac with macOS 14 or later, Node 24.2 or later, and Xcode's command line tools
 - `adb` (Android platform tools)
 - A Car Thing that shows up in `adb devices -l`
+- Claude Code, for Claude sessions. The ChatGPT app, for Codex sessions and ChatGPT chats. Each is optional.
 
 ## Set up
 
-1. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
+1. Download the code, and keep the folder: `git clone https://github.com/Dave781/VibeThing.git`. Run everything below from inside it. If `adb` is not on your PATH, copy `config.example.json` to `config.json` and set its location there.
 2. Put the standby page on the Car Thing: `device/install.sh`, then reboot it. This replaces the web app that is there, such as the original DeskThing by Riprod, and saves a copy in `device-backup/` first. To undo it, run `device/install.sh restore device-backup/<folder>`. It also installs a small script that [reconnects USB](#if-the-connection-drops) when it gets stuck.
    - Optional: `node device/logo.mjs` puts the VibeThing logo on the first picture the Car Thing shows when it gets power. It saves the old pictures in `device-backup/`, changes only that one picture, and puts the old ones back if the new one does not save correctly. It works only on custom firmware that stores its pictures without an overall checksum, and changes nothing on any other.
 3. Install the Mac app: `npm run install-app`. It puts VibeThing in Applications, opens it, and sets it to start when you log in.
@@ -32,6 +48,12 @@ The app starts the controller again if it crashes. To stop it, click its icon in
 - Run `npm run install-app` again after moving this folder, changing Node versions, or changing `native/helper.m`. If the app itself changed, macOS may ask for both permissions again. If VibeThing is already on in those lists but does not work, turn it off and on.
 - Force Quit leaves the controller running behind the app. Use Quit.
 - To run it in a terminal instead, use `npm run build` once, then `npm start`.
+
+### Remove it
+
+1. Quit VibeThing from the menu bar, then move it from Applications to the Trash.
+2. Put your old Car Thing software back: `device/install.sh restore device-backup/<folder>`, with the oldest folder. This also removes the USB script. If you changed the startup picture, run `node device/logo.mjs restore device-backup/<file>.img` with the oldest file.
+3. If you connected Spotify, remove its sign-in: `security delete-generic-password -s vibething-spotify`.
 
 ### Windows: not tested
 
@@ -199,5 +221,18 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 | `web/` | The page, written for the Car Thing's Chromium 69. `touch.js` handles finger taps. |
 | `brand/` | The logo for light and dark backgrounds, and the app, menu bar, browser, and Windows icons |
 | `device/` | Standby page, USB recovery, startup picture, and their installers |
+| `docs/` | Photos for this page |
 
-The icons are from [Font Awesome Free](https://fontawesome.com/license/free), under CC BY 4.0. The Litra commands come from [litra-rs](https://docs.rs/crate/litra/3.3.0/source/src/lib.rs).
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems the way [SECURITY.md](SECURITY.md) says.
+
+## License and credits
+
+The code is under the [MIT license](LICENSE). It was built with Claude Code.
+
+- The icons are from [Font Awesome Free](https://fontawesome.com/license/free), under CC BY 4.0.
+- The Litra commands come from [litra-rs](https://docs.rs/crate/litra/3.3.0/source/src/lib.rs), under the MIT license.
+- [Riprod's DeskThing](https://github.com/ItsRiprod/DeskThing) is a separate project for the same device. If you have it, VibeThing takes its place.
+
+VibeThing is not made, approved, or supported by Spotify, Anthropic, OpenAI, Zoom, Microsoft, Logitech, or Apple. Their names and marks belong to them.

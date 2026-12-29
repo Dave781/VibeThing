@@ -2,9 +2,11 @@
   "name": "vibething",
   "version": "1.0.0",
   "description": "Turns a Spotify Car Thing into a desk controller for Claude and Codex sessions, meetings, calls, music, lights, and webcams on a Mac",
+  "license": "MIT",
+  "repository": "github:Dave781/VibeThing",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": { "node": ">=24.2" },
   "scripts": {
     "build": "./build.sh",
     "start": "node --no-warnings server.mjs",
