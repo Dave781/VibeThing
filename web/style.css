@@ -36,9 +36,9 @@ section { display: none; height: 100%; position: relative; } section.on { displa
 /* sessions. One with nothing to check is quieter, so what needs checking stands out. */
 #rows button { padding: 0 18px 0 54px; } #rows .idle b { color: var(--quiet); }
 #rows .claude, #alert.claude { background: var(--claude); } #rows .codex, #alert.codex { background: var(--codex); } /* the bubble says which app it is */
-/* Status, with the Claude app's colors and shapes: an empty ring is idle, and a gray dot is working. A small amber dot is one you looked at but have not answered. */
+/* Status, with the Claude app's shapes and, except for violet, its colors: an empty ring is idle, and a violet dot is working. An amber one blinks slowly until you answer, and is smaller once you have looked. */
 #rows i { position: absolute; left: 18px; top: 28px; width: 18px; height: 18px; border-radius: 9px; box-shadow: inset 0 0 0 3px var(--quiet); }
-#rows .waiting i { background: var(--need); box-shadow: inset 0 0 0 2px var(--need-edge); } #rows .finished i { background: var(--done); box-shadow: none; } #rows .working i { background: var(--busy); box-shadow: none; }
+#rows .waiting i { background: var(--need); box-shadow: inset 0 0 0 2px var(--need-edge); animation: flash 2.4s steps(1) infinite; } #rows .finished i { background: var(--done); box-shadow: none; } #rows .working i { background: var(--busy); box-shadow: none; }
 #rows .seen i { left: 20px; top: 30px; width: 14px; height: 14px; }
 #clear { display: none; padding-top: 72px; }
 

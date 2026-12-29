@@ -1,7 +1,8 @@
 /* Color schemes. test/unit/themes.test.mjs checks every one for contrast, and that status colors, and Claude and Codex, can be
    told apart, including with color blindness.
-   need, done, busy: needs you, finished, and working, in the Claude app's own colors, the same in every scheme. */
-:root { --need: #fbb315; --on-need: #161026; --done: #257de0; --on-done: #ffffff; --busy: #878787; --on-muted: #ffffff; }
+   need, done: needs you and finished, in the Claude app's own colors, the same in every scheme.
+   busy: working. The app uses gray, which is too close to an idle ring from across a desk, so this is violet, and deeper on a light background. */
+:root { --need: #fbb315; --on-need: #161026; --done: #257de0; --on-done: #ffffff; --busy: #c29af6; --on-muted: #ffffff; }
 /* ground, panel: the background, and buttons on it. text, quiet: words. accent: where you are, the dial, and meetings.
    strong: the one that leads, or is chosen. soft: a button that is switched on. claude, codex: the bubble behind a session.
    muted: a muted mic or speaker, and confirming Leave. need-edge: the line around amber, which is hard to see on a light background. */
@@ -10,17 +11,17 @@
 [data-theme=violet] {
   --ground: #ffffff; --panel: #e3e2e5; --text: #161026; --quiet: #474155; --accent: #8033eb; --on-accent: #ffffff;
   --strong: #161026; --on-strong: #ffffff; --soft: #d7c1f7; --claude: #e8daf7; --codex: #e3eff8;
-  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303;
+  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303; --busy: #6329b7;
 }
 [data-theme=aqua] {
   --ground: #ffffff; --panel: #dbe6e7; --text: #0b2427; --quiet: #36545a; --accent: #0c757b; --on-accent: #ffffff;
   --strong: #0b2427; --on-strong: #ffffff; --soft: #85ced1; --claude: #e8daf7; --codex: #e3eff8;
-  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303;
+  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303; --busy: #6329b7;
 }
 [data-theme=luminous] {
   --ground: #ffffff; --panel: #e0e2ec; --text: #11133a; --quiet: #42456a; --accent: #2a35d6; --on-accent: #ffffff;
   --strong: #11133a; --on-strong: #ffffff; --soft: #f4c3da; --claude: #e8daf7; --codex: #e3eff8;
-  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303;
+  --muted: #c83839; --muted-text: #a42528; --need-edge: #ae7303; --busy: #6329b7;
 }
 html, [data-theme=violetdark] {
   --ground: #121110; --panel: #2f2f2e; --text: #f5f4f7; --quiet: #bcb9ba; --accent: #c29af6; --on-accent: #251742;
