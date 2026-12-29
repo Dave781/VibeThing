@@ -82,8 +82,16 @@ test('no screen tells you to press something', async () => { await x.show([sessi
 // Each visible button in a box: its hidden words, and which icon it shows.
 const faces = box => x.b.run(`[...document.querySelectorAll('${box} button')].filter(b => b.offsetWidth && b.querySelector('svg')).map(b => { const r = b.querySelector('svg').getBoundingClientRect(); return [b.textContent, b.querySelector('use').getAttribute('href').slice(3), r.width >= 36 && b.querySelector('svg').getBBox().width > 100].join(); })`);
 test('music buttons are icons that follow what is playing, with their words kept for screen readers', async () => {
-  await x.b.key('3'); await until(async () => (await faces('#music')).join(' '), 'Previous,previous,true Play,play,true Next,next,true Mute,volume,true'); x.web.setMedia({ playing: true, title: 'Song', artist: 'Band', app: 'Player' }); await x.b.sees('#play', 'Pause'); await x.b.tap('#speaker'); await x.b.sees('#speaker', 'Muted');
-  assert.deepEqual(await faces('#music'), ['Previous,previous,true', 'Pause,pause,true', 'Next,next,true', 'Muted,silent,true']);
+  await x.b.key('3'); await until(async () => (await faces('#music .row')).join(' '), 'Previous,previous,true Play,play,true Next,next,true Mute,volume,true'); x.web.setMedia({ playing: true, title: 'Song', artist: 'Band', app: 'Player' }); await x.b.sees('#play', 'Pause'); await x.b.tap('#speaker'); await x.b.sees('#speaker', 'Muted');
+  assert.deepEqual(await faces('#music .row'), ['Previous,previous,true', 'Pause,pause,true', 'Next,next,true', 'Muted,silent,true']);
+});
+test('the music sources are a note and the Spotify logo, in black or white only, and nothing on the screen links out', async () => {
+  const logo = () => x.b.run("(() => { const l = document.getElementById('logo'), r = l.getBoundingClientRect(); return [getComputedStyle(l).fill, r.width >= 70, l.getBBox().width > 700].join(); })()"), side = v => x.b.tap(`[data-source=${v}]`);
+  await x.b.key('3'); await until(() => x.b.run("[...document.querySelectorAll('#sources button')].map(b => b.textContent + ':' + !!b.querySelector('svg') + ':' + (b.querySelector('span').offsetWidth <= 1)).join()"), 'This computer:true:true,Spotify:true:true');
+  for (const [theme, off, on] of [['violet', 'rgb(0, 0, 0)', 'rgb(255, 255, 255)'], ['violetdark', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)']]) {
+    await x.controller.run({ do: 'setting', name: 'theme', value: theme }); await x.controller.run({ do: 'setting', name: 'mode', value: theme === 'violet' ? 'light' : 'dark' }); await side('computer'); await until(logo, off + ',true,true'); await side('spotify'); await until(logo, on + ',true,true');
+  }
+  assert.equal(await x.b.run("document.querySelectorAll('a[href]').length"), 0);
 });
 test('call buttons show an icon and one word that follow the call, and Leave asks once more in place', async () => {
   const labels = () => x.b.run("[...document.querySelectorAll('#incall .row button')].map(b => getComputedStyle(b, '::before').content.replace(/\"/g, '')).join()"), color = q => x.b.run(`getComputedStyle(document.querySelector('${q}')).color`);

@@ -98,7 +98,7 @@ An alert comes up ten minutes before a meeting, on whatever screen you are on. W
 
 ## Music
 
-Music opens on **This computer**: whatever is playing on the Mac, in any app, with the knob as its volume. Tap **Spotify** at the top, or press the Music button again, for Spotify's own controls: playlists, likes, and choosing which speaker plays. See how to [connect Spotify](setup.md#connect-spotify).
+Music opens on the **music note**: whatever is playing on the Mac, in any app, with the knob as its volume. Tap the **Spotify logo** at the top, or press the Music button again, for Spotify's own controls: playlists, likes, and choosing which speaker plays. See how to [connect Spotify](setup.md#connect-spotify).
 
 ## Color schemes
 

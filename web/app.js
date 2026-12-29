@@ -202,7 +202,7 @@
     const spotify = onSpotify(), sp = s.spotify, off = spotify && !sp.connected, t = (spotify ? sp.track : s.media) || {}, url = (path, v) => `url("/${path}?v=${encodeURIComponent(v)}&k=${encodeURIComponent(key)}")`;
     light('source', source); show('art', t.title); text('title', off ? 'Spotify is not connected' : t.title || 'Nothing playing');
     text('artist', (!off && t.title && t.artist) || '');
-    text('source', spotify ? sp.problem || (t.title ? 'Spotify' + (sp.device ? ' on ' + sp.device.name : '') : '') : (t.title && t.app) || '');
+    text('source', spotify ? sp.problem || (t.title && sp.device ? 'On ' + sp.device.name : '') : (t.title && t.app) || '');
     $('art').style.backgroundImage = !t.art ? '' : spotify ? url('cover', t.uri) : url('art', t.art);
     icon('play', playing() ? 'pause' : 'play'); word('play', playing() ? 'Pause' : 'Play'); show('transport', !off); show('more', !off); show('connect', off);
     show('speaker', !spotify); icon('speaker', s.output.muted ? 'silent' : 'volume'); word('speaker', s.output.muted ? 'Muted' : 'Mute'); cls('speaker', s.output.muted ? 'muted' : '');
@@ -234,7 +234,7 @@
     if (at === 'light') { const b = (l.brightness - 20) / 230; return dial(l.connected && b, l.connected ? Math.round(b * 100) : '--', 'Brightness', l.on ? '' : 'idle'); }
     if (at === 'camera') return dial(has(z) && (z.value - z.min) / (z.max - z.min), has(z) ? (z.value / 100).toFixed(1) + 'x' : '--', 'Zoom');
     const far = away(), v = far ? s.spotify.device.volume : s.output.volume, hush = !far && s.output.muted, known = typeof v === 'number';
-    dial(known && v / 100, known ? v : '--', hush ? 'Sound muted' : far ? 'Spotify volume' : 'Volume', hush ? 'idle' : '');
+    dial(known && v / 100, known ? v : '--', hush ? 'Sound muted' : far ? 'Speaker volume' : 'Volume', hush ? 'idle' : '');
   }
   const DRAW = { sessions: drawSessions, calls: drawCalls, music: drawMusic, light: drawLight, camera: drawCamera, settings: drawSettings };
   function draw() { if (!s) return; drawFrame(); drawMeeting(); if (pick) drawPicker(); else { DRAW[at](); drawDial(); } } // only the screen you are on

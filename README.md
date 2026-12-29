@@ -17,7 +17,7 @@ The Car Thing only shows a page. Everything runs on the Mac and reaches the devi
 |---|---|
 | ![The Calls screen during a Zoom call, with mute, camera, hand, and leave buttons](docs/calls.jpg) | ![A meeting alert that fills the screen](docs/meeting.jpg) |
 | **Calls.** Mute, camera, hand, and leave, for Zoom and Teams. | **Meetings.** An alert ten minutes before, and a flash at the start. |
-| ![The Music screen, with play and skip buttons and the volume at 81](docs/music.jpg) | **Also**<br>Microphone and camera choice<br>Spotify playlists, likes, and speakers<br>Logitech Litra Glow lamp<br>Logitech C920 webcam zoom and picture<br>Nine color schemes that can follow the Mac's light and dark mode |
+| ![The Music screen, with play and skip buttons and the volume at 81](docs/music.jpg) | **Also**<br>Microphone and camera choice<br>[Spotify](https://open.spotify.com) playlists, likes, and speakers<br>Logitech Litra Glow lamp<br>Logitech C920 webcam zoom and picture<br>Nine color schemes that can follow the Mac's light and dark mode |
 | **Music.** Whatever is playing on the Mac. The knob is the volume. | |
 
 The session, song, and meeting names in these photos are made up. The [guide](docs/guide.md) covers every screen and control.
@@ -73,5 +73,6 @@ The code is under the [MIT license](LICENSE). It was built with Claude Code.
 
 - The icons are from [Font Awesome Free](https://fontawesome.com/license/free), under CC BY 4.0.
 - The Litra commands come from [litra-rs](https://docs.rs/crate/litra/3.3.0/source/src/lib.rs), under the MIT license.
+- Song names, covers, and playlists on the Spotify side of the Music screen come from [Spotify](https://open.spotify.com). The Spotify logo marks them. It belongs to Spotify and is not covered by this project's license.
 
 VibeThing is not made, approved, or supported by Spotify, Anthropic, OpenAI, Zoom, Microsoft, Logitech, or Apple. Their names and marks belong to them.
