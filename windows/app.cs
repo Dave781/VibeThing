@@ -13,15 +13,14 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 class App : ApplicationContext {
-  const string Name = "DeskThing";
+  const string Name = "VibeThing";
   static readonly string folder = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath));
   readonly SynchronizationContext ui = new WindowsFormsSynchronizationContext(); readonly StreamWriter log; readonly NotifyIcon icon; Process server; bool quitting;
 
   App(WaitHandle quit) {
     var logs = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA"), Name); Directory.CreateDirectory(logs);
     log = new StreamWriter(new FileStream(Path.Combine(logs, "controller.log"), FileMode.Create, FileAccess.Write, FileShare.Read)) { AutoFlush = true }; // a new log each launch, so it cannot grow forever
-    var dial = new Bitmap(32, 32); using (var g = Graphics.FromImage(dial)) { g.FillEllipse(Brushes.SteelBlue, 1, 1, 30, 30); g.FillRectangle(Brushes.White, 14, 4, 4, 12); }
-    icon = new NotifyIcon { Icon = Icon.FromHandle(dial.GetHicon()), Text = Name, Visible = true, ContextMenu = new ContextMenu(new[] { new MenuItem("Quit " + Name, (s, e) => Quit()) }) };
+    icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = Name, Visible = true, ContextMenu = new ContextMenu(new[] { new MenuItem("Quit " + Name, (s, e) => Quit()) }) };
     ThreadPool.RegisterWaitForSingleObject(quit, (s, timedOut) => ui.Post(x => Quit(), null), null, -1, true); SystemEvents.SessionEnding += (s, e) => Quit();
     Start();
   }

@@ -57,7 +57,7 @@ function launch(name, { env = {}, oldLog, from = app, args = [] } = {}) { // wit
 
 // The installer, with a temporary folder in place of /Applications and stand-ins for everything it runs. old: the ID of an app that is already there.
 function install(name, { old, locked } = {}) {
-  const root = path.join(dir, name), apps = path.join(root, 'Applications'), there = path.join(apps, 'DeskThing.app'), did = path.join(root, 'did'), at = file => path.join(root, file);
+  const root = path.join(dir, name), apps = path.join(root, 'Applications'), there = path.join(apps, 'VibeThing.app'), did = path.join(root, 'did'), at = file => path.join(root, file);
   const script = (file, lines) => { fs.mkdirSync(path.dirname(at(file)), { recursive: true }); fs.writeFileSync(at(file), '#!/bin/sh\n' + lines, { mode: 0o755 }); };
   const bundle = (file, id) => { fs.mkdirSync(path.join(file, 'Contents'), { recursive: true }); fs.writeFileSync(path.join(file, 'Contents/Info.plist'), `<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>${id}</string></dict></plist>`); };
   script('app/install.sh', fs.readFileSync(source('install.sh'), 'utf8').replaceAll('/Applications', apps)); script('build.sh', 'echo build >> did'); script('app/build.sh', 'mkdir -p "$2"; echo new > "$2/new"');
@@ -82,16 +82,17 @@ describe('the Mac app', { concurrency: true }, () => {
   test('has its icon in the menu bar and in Finder, and says why it reads calendars', async () => {
     const a = launch('icon', { from: asking, args: ['--start-at-login'] }); await a.started(1); assert.match(a.read(), /^menu bar icon 18x18 template 1$/m, 'a template image takes the color of the menu bar'); await a.quit();
     const info = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', path.join(app, 'Contents/Info.plist')])), icons = path.join(dir, 'icons.iconset');
-    assert.equal(info.NSCalendarsFullAccessUsageDescription, 'DeskThing shows your upcoming meetings on the Car Thing.');
+    assert.equal(info.NSCalendarsFullAccessUsageDescription, 'VibeThing shows your upcoming meetings on the Car Thing.');
+    assert.equal(info.CFBundleIdentifier, 'local.vibething', 'the installer knows its own app by this');
     execFileSync('iconutil', ['-c', 'iconset', '-o', icons, path.join(app, 'Contents/Resources', `${info.CFBundleIconFile}.icns`)]);
     assert.deepEqual(fs.readdirSync(icons).sort(), ['128x128', '128x128@2x', '256x256', '256x256@2x', '512x512', '512x512@2x'].map(s => `icon_${s}.png`), 'a smaller one would get a gray plate');
   });
   test('the installer quits the old copy, replaces it in Applications, and opens the new one to start at login', () => {
-    const i = install('replace', { old: 'local.deskthing' }), run = `${i.there}/Contents/MacOS/controller`; assert.equal(i.status, 0, i.stderr); assert.deepEqual(i.files, ['new']);
+    const i = install('replace', { old: 'local.vibething' }), run = `${i.there}/Contents/MacOS/controller`; assert.equal(i.status, 0, i.stderr); assert.deepEqual(i.files, ['new']);
     assert.deepEqual(i.did, ['build', `pkill -f ${run}`, `pgrep -f ${run}`, `open ${i.there} --args --start-at-login`]);
   });
   test('the installer changes nothing if it cannot write to Applications, or a different app has the name', () => {
-    for (const [name, now] of [['locked', { old: 'local.deskthing', locked: true }], ['taken', { old: 'com.example.other' }]]) { const i = install(name, now); assert.equal(i.status, 1); assert.match(i.stderr, /Applications.*Nothing was changed/); assert.deepEqual(i.did, []); assert.deepEqual(i.files, ['Contents']); }
+    for (const [name, now] of [['locked', { old: 'local.vibething', locked: true }], ['taken', { old: 'com.example.other' }]]) { const i = install(name, now); assert.equal(i.status, 1); assert.match(i.stderr, /Applications.*Nothing was changed/); assert.deepEqual(i.did, []); assert.deepEqual(i.files, ['Contents']); }
   });
   test('the now playing helper stops when the controller dies', async () => {
     const script = path.join(import.meta.dirname, '../../native/nowplaying.js'), parent = spawn(process.execPath, ['-e', `console.log(require('child_process').spawn('osascript', ['-l', 'JavaScript', ${JSON.stringify(script)}], { stdio: ['ignore', 'pipe', 'ignore'] }).pid); setInterval(() => {}, 1000)`]);

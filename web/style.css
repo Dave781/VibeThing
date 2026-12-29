@@ -99,8 +99,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 44px;
 #meeting.big { left: 10px; bottom: 10px; width: 780px; height: 398px; padding: 0 32px; text-align: center; box-shadow: inset 0 0 0 8px var(--accent); } #meeting.big b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 60px; line-height: 72px; white-space: normal; } #meeting.big b { padding: 0; } #meeting.big span { margin-top: 8px; font-size: 40px; line-height: 50px; } #meeting.big svg { right: 32px; top: 32px; width: 44px; height: 44px; } .big ~ #dial { display: none; }
 
 /* the mark, until the first state arrives */
-#boot { position: absolute; left: 0; top: 0; width: 800px; height: 480px; background: var(--ground); } #boot svg { position: absolute; left: 150px; top: 184px; } #boot p { position: absolute; left: 0; right: 0; top: 326px; margin: 0; text-align: center; color: var(--quiet); }
-#boot path { fill: var(--text); stroke: var(--text); stroke-width: 0; } #boot path:nth-of-type(2) { stroke-width: 8; stroke-linecap: round; } #boot circle { fill: var(--ground); } #boot circle + circle { fill: #0955f5; }
+#boot { position: absolute; left: 0; top: 0; width: 800px; height: 480px; background: var(--ground); } #boot svg { position: absolute; left: 158px; top: 182px; } #boot p { position: absolute; left: 0; right: 0; top: 326px; margin: 0; text-align: center; color: var(--quiet); }
 
 /* the Spotify pages, which open on the Mac */
 html.mac { width: auto; height: auto; overflow: auto; }

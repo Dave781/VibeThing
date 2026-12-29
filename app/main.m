@@ -20,14 +20,14 @@ static NSString *info(NSString *key) { return [NSBundle.mainBundle objectForInfo
   t.terminationHandler = ^(NSTask *done) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self start]; }); };
   NSError *e; if ([t launchAndReturnError:&e]) return;
   [self say:e.localizedDescription];
-  NSAlert *a = [NSAlert new]; a.messageText = @"DeskThing could not start"; a.informativeText = [NSString stringWithFormat:@"Its folder or Node has moved. Run app/install.sh again.\n\n%@", e.localizedDescription];
+  NSAlert *a = [NSAlert new]; a.messageText = @"VibeThing could not start"; a.informativeText = [NSString stringWithFormat:@"Its folder or Node has moved. Run app/install.sh again.\n\n%@", e.localizedDescription];
   [NSApp activateIgnoringOtherApps:YES]; [a runModal]; [NSApp terminate:nil];
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
   NSString *path = [NSHomeDirectory() stringByAppendingFormat:@"/Library/Logs/%@.log", info(@"CFBundleName")];
   [NSFileManager.defaultManager createFileAtPath:path contents:nil attributes:nil]; log = [NSFileHandle fileHandleForWritingAtPath:path]; // a new log each launch, so it cannot grow forever
-  NSImage *icon = [NSImage imageNamed:@"menu-icon"]; icon.template = YES; icon.accessibilityDescription = info(@"CFBundleName");
+  NSImage *icon = [NSImage imageNamed:@"VibeThingTemplate"]; icon.accessibilityDescription = info(@"CFBundleName");
   item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength]; item.button.image = icon;
   item.menu = [NSMenu new]; [item.menu addItemWithTitle:[@"Quit " stringByAppendingString:info(@"CFBundleName")] action:@selector(terminate:) keyEquivalent:@"q"];
   signal(SIGTERM, SIG_IGN); term = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, SIGTERM, 0, dispatch_get_main_queue()); // so a plain kill also stops the server

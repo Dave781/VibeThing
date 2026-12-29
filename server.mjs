@@ -1,4 +1,4 @@
-// DeskThing. Runs on the computer and shows its page on a Car Thing plugged in over USB.
+// VibeThing. Runs on the computer and shows its page on a Car Thing plugged in over USB.
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -25,7 +25,7 @@ const helper = name => createHelper(platform.helper, [], { log: (...a) => log(na
 const hw = helper('hardware'), calls = helper('calls'), meetings = helper('meetings');
 const start = ([command, ...args]) => run(command, args, { windowsHide: true }), openUrl = url => start(platform.open(url)), win = process.platform === 'win32';
 const sessions = createSessionReader({ claudeFolders: platform.claudeFolders, claudeApp: platform.claudeApp, claudeHome: path.join(homedir(), '.claude'), codex: path.join(homedir(), '.codex'), DatabaseSync, log, claude: async () => JSON.parse((await run(config.claude, ['agents', '--json'], { timeout: 10000, maxBuffer: 1 << 24, windowsHide: true, shell: win })).stdout) });
-const spotify = createSpotify({ clientId: config.spotifyClientId, redirect: `http://127.0.0.1:${config.port}/spotify/callback`, vault: createVault({ service: 'deskthing-spotify' }), onChange: () => controller.push() });
+const spotify = createSpotify({ clientId: config.spotifyClientId, redirect: `http://127.0.0.1:${config.port}/spotify/callback`, vault: createVault({ service: 'vibething-spotify' }), onChange: () => controller.push() });
 async function connectSpotify(clientId) { // no Client ID yet: show the setup page on the Mac. Otherwise go straight to Spotify's sign-in.
   if (clientId !== undefined && spotify.setClientId(clientId)) fs.writeFileSync(here('config.json'), JSON.stringify({ ...local, spotifyClientId: clientId }, null, 2) + '\n');
   await openUrl(spotify.state.configured ? spotify.signInUrl() : web.setupPage());

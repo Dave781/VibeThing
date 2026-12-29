@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { useController, ZOOM } from './setup.mjs';
+import { THEMES } from '../../lib/controller.mjs';
 const x = useController();
 const until = async (f, want) => { let got; for (let i = 0; i < 100; i++) { got = await f(); if (got === want) return; await new Promise(r => setTimeout(r, 20)); } assert.equal(got, want); };
 const session = (n, status, o = {}) => ({ id: 's' + n, app: n % 2 ? 'Claude' : 'Codex', title: 'Task ' + n, status, reason: 'Needs permission', ago: '3 min ago', at: 100 - n, url: 'u', earlier: [], ...o });
@@ -63,6 +64,14 @@ test('before Spotify is connected, the button starts it, and the setup page chec
   await x.b.goto(x.web.setupPage()); await x.b.sees('h1', 'Connect Spotify'); await x.b.sees('#redirect', new URL(x.web.page()).origin + '/spotify/callback'); await x.b.run("document.querySelector('img').decode()"); // the logo loads
   const submit = v => x.b.run(`(() => { const i = document.getElementById('id'); i.value = '${v}'; i.oninput(); const f = document.getElementById('form'); if (f.checkValidity()) f.requestSubmit(); return f.checkValidity(); })()`);
   assert.equal(await submit('not an id'), false); assert.equal(await submit('b'.repeat(32)), true); await x.b.sees('#problem', 'Spotify is opening in a new tab. Choose Agree there.'); assert.deepEqual(x.connects, [undefined, undefined, 'b'.repeat(32)]);
+});
+test('the setup page has its icon, and in every color scheme the logo made for that background', async () => {
+  for (const name of Object.keys(THEMES)) {
+    await x.controller.run({ do: 'setting', name: 'theme', value: name }); await x.b.goto('about:blank'); await x.b.goto(x.web.setupPage()); await until(() => x.b.run('document.documentElement.dataset.theme'), name); await x.b.sees('h1', 'Connect Spotify');
+    const [logo, ground] = await x.b.run("(async () => { const i = document.querySelector('img'), c = document.createElement('canvas').getContext('2d'); await i.decode(); c.drawImage(i, 0, 0, 228, 54); return [[...c.getImageData(10, 10, 1, 1).data], getComputedStyle(document.body).backgroundColor.match(/\\d+/g).map(Number)].map(([r, g, b]) => (r + g + b) / 3); })()"); // a spot inside the logo's first stroke
+    assert.ok(Math.abs(logo - ground) > 180, `${name}: ${logo.toFixed()} on ${ground.toFixed()}`);
+  }
+  assert.equal(await x.b.run("fetch(document.querySelector('link[rel=icon]').href).then(r => r.status + ' ' + r.headers.get('content-type'))"), '200 image/png');
 });
 test('the top bar is icons, each with a name for screen readers, and the fifth one becomes the mic in a call', async () => {
   const bar = () => x.b.run("[...document.querySelectorAll('nav button')].map(b => { const s = [...b.querySelectorAll('svg')].filter(e => e.getBoundingClientRect().width), r = s[0].getBoundingClientRect(), w = b.querySelector('span'), p = b.getBoundingClientRect(); return { name: w.textContent, icons: s.length, look: s[0].firstElementChild.getAttribute('href').slice(3), big: r.width >= 32, middle: Math.abs(r.x + r.width / 2 - p.x - p.width / 2) < 1, hidden: w.offsetWidth <= 1 }; })");

@@ -1,5 +1,5 @@
 {
-  "name": "deskthing",
+  "name": "vibething",
   "version": "1.0.0",
   "description": "Turns a Spotify Car Thing into a desk controller for Claude and Codex sessions, meetings, calls, music, lights, and webcams on a Mac",
   "private": true,
