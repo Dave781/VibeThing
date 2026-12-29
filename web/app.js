@@ -141,6 +141,7 @@
     fill($('rows'), l, x => {
       // The mark already says finished, working, or reviewed, so only a question is spelled out.
       const why = `${x.reason}, ${x.ago}`, brief = x.status === 'waiting' ? why : x.status === 'working' ? 'Working' : x.ago, b = row([el('b', x.title), el('small', brief), el('i')], `${x.app.toLowerCase()} ${x.status}${x.reviewed ? ' seen' : ''}`, () => openSession(x.id));
+      b.lastChild.style.animationDelay = -(Date.now() % 2400) + 'ms'; // any change rebuilds the list, so the blink follows the clock instead of starting over. 2400 is its length in style.css
       b.setAttribute('aria-label', `${x.app}, ${x.title}, ${why}`); return b;
     }, sel.at, !using || sel.shown !== sel.id);
     sel.shown = sel.id;

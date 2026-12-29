@@ -28,9 +28,9 @@ test('the schemes in the file, the settings screen, and the controller are the s
   for (const [name, s] of Object.entries(schemes)) assert.deepEqual(Object.keys(s), Object.keys(schemes.harbor), name + ' defines every color');
 });
 test('the page uses the colors a scheme defines, all of them and no others', () => { const used = new Set([...web('style.css').matchAll(/var\(--([\w-]+)\)/g)].map(m => m[1])); assert.deepEqual([...used].sort(), Object.keys(schemes.harbor).sort()); });
-test('status colors are the Claude app\'s own, the same in every scheme, and easy to tell apart for every kind of vision', () => {
-  for (const s of Object.values(schemes)) assert.deepEqual([s.need, s.done, s.busy], ['#fbb315', '#257de0', '#878787']);
-  const close = []; for (const [kind, m] of Object.entries(VISION)) for (const [a, b] of [['need', 'done'], ['need', 'busy'], ['done', 'busy']]) { const d = apart(shared[a], shared[b], m); if (d < .1) close.push(`${a} and ${b}, ${kind}: ${d.toFixed(3)}`); }
+test('needs you and finished are the Claude app\'s own colors, working is violet, and all three are easy to tell apart for every kind of vision', () => {
+  for (const [name, s] of Object.entries(schemes)) assert.deepEqual([s.need, s.done, s.busy], ['#fbb315', '#257de0', THEMES[name] === 'light' ? '#6329b7' : '#c29af6'], name);
+  const close = []; for (const [name, s] of Object.entries(schemes)) for (const [kind, m] of Object.entries(VISION)) for (const [a, b] of [['need', 'done'], ['need', 'busy'], ['done', 'busy']]) { const d = apart(s[a], s[b], m); if (d < .1) close.push(`${name}: ${a} and ${b}, ${kind}: ${d.toFixed(3)}`); }
   assert.deepEqual(close, []);
 });
 test('the light scheme is white, with cool grays', () => { const [r, g, b] = linear(schemes.violet.panel); assert.equal(schemes.violet.ground, '#ffffff'); assert.ok(b >= r && b >= g, schemes.violet.panel); });
@@ -39,7 +39,7 @@ for (const [name, s] of Object.entries(schemes)) {
   const low = need => need.map(([a, b, min]) => [a, b, min, +contrast(s[a], s[b]).toFixed(2)]).filter(([, , min, got]) => got < min), light = THEMES[name] === 'light';
   test(`${name}: text is readable`, () => assert.deepEqual(low([['text', 'ground', 7], ['text', 'panel', 7], ['text', 'soft', 7], ['quiet', 'ground', 4.5], ['quiet', 'panel', 4.5], ['on-accent', 'accent', 4.5], ['on-strong', 'strong', 7], ['muted-text', 'ground', 4.5], ['muted-text', 'panel', 4.5],
     ['text', 'claude', 7], ['text', 'codex', 7], ['quiet', 'claude', 4.5], ['quiet', 'codex', 4.5], ['on-need', 'need', 7], ['on-done', 'done', 4], ['on-muted', 'muted', 4]]), [])); // the last two are the app's own white on blue and red, for large words
-  test(`${name}: buttons, status, and the dial stand out from what is behind them`, () => assert.deepEqual(low([['panel', 'ground', light ? 1.25 : 1.15], ['accent', 'ground', 3], ...['ground', 'claude', 'codex'].flatMap(on => [['need-edge', on, 3], ['done', on, 3], ['busy', on, 2.7]])]), []));
+  test(`${name}: buttons, status, and the dial stand out from what is behind them`, () => assert.deepEqual(low([['panel', 'ground', light ? 1.25 : 1.15], ['accent', 'ground', 3], ...['ground', 'claude', 'codex'].flatMap(on => [['need-edge', on, 3], ['done', on, 3], ['busy', on, 5]])]), []));
   test(`${name}: Claude and Codex differ slightly for every kind of vision, neither is bright, and Codex is not green`, () => {
     for (const [kind, m] of Object.entries(VISION)) assert.ok(apart(s.claude, s.codex, m) >= .04, `${kind}: ${apart(s.claude, s.codex, m).toFixed(3)}`); assert.ok(apart(s.claude, s.codex, VISION.normal) < .1);
     for (const app of ['claude', 'codex']) assert.ok(Math.hypot(...seen(s[app], VISION.normal).slice(1)) < .08, app); const [r, g, b] = linear(s.codex); assert.ok(g < Math.max(r, b));

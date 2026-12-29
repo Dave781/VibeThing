@@ -71,13 +71,13 @@ The icons along the top are Sessions, Calls, Music, Desk, and Settings, each und
 
 ## Sessions
 
-The list holds the Claude and Codex sessions that are active on this Mac, plus any that finished and you have not looked at yet. Claude's own list, `claude agents`, says which of its sessions are active. A Codex thread counts while Codex has it open. The dot on the left of each one says where it stands, in the same colors as the Claude app.
+The list holds the Claude and Codex sessions that are active on this Mac, plus any that finished and you have not looked at yet. Claude's own list, `claude agents`, says which of its sessions are active. A Codex thread counts while Codex has it open. The dot on the left of each one says where it stands. Amber, blue, and the ring match the Claude app.
 
 | Dot | Shown as | Claude | Codex |
 |---|---|---|---|
-| Amber | Needs you. Smaller once you have looked at it. | Waiting for permission, or asked a question | Asked a question |
+| Amber | Needs you. Blinks slowly until you answer, and is smaller once you have looked at it. | Waiting for permission, or asked a question | Asked a question |
 | Blue | Finished | Ended in the last day, after you last looked at it | Marked unread by the app in the last day |
-| Gray | Working | A turn is running | A turn is running |
+| Violet | Working | A turn is running | A turn is running |
 | Empty ring | Open, with nothing to check | You have looked at it since it ended | You have read it |
 
 - **Needs you** puts sessions in this order: needs you, finished, needs you but you have already looked, working, then the rest. Within each, the one that finished last is first. Looking at a session, on the Mac or by opening it from here, moves it down. It leaves the list only when it is no longer active.
@@ -131,7 +131,7 @@ Choose Auto, Light, or Dark in Settings, which is the fifth button, or the last 
 | Lamplight | Dark | The original green |
 | Night | Dark | Dark rooms. Black, with dim, warm text. |
 
-Status colors are the Claude app's own, and are the same in every scheme: amber needs you, blue finished, gray is working. Red is only for a muted microphone or speaker, and for Leave.
+Amber for needs you and blue for finished are the Claude app's own colors, and are the same in every scheme. Working is violet, deeper on the light schemes. The app shows it in gray, which looks too much like the empty ring from across a desk. Red is only for a muted microphone or speaker, and for Leave.
 
 `npm run test:unit` checks every scheme. Text must meet a contrast of 4.5 to 1, and 7 to 1 for main text. The colors for finished and needs you, and for Claude and Codex, must also stay apart for normal vision and three kinds of color blindness. To add a scheme, add it to `web/themes.css`, `THEMES` in `lib/controller.mjs`, and the settings section of `web/index.html`.
 
