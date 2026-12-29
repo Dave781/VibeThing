@@ -11,7 +11,7 @@
 
 ## Controls
 
-The icons along the top are Sessions, Calls, Music, Desk, and Settings, each under its button. During a call, the last one is the microphone, and turns red with a line through it when you are muted. Icon buttons keep their names for screen readers.
+The icons along the top are Sessions, Calls, Music, Desk, and Settings, each under its button. Desk has three pages, with a lamp, a camera, and a gear at the top. During a call, the last one is the microphone, and turns red with a line through it when you are muted. Icon buttons keep their names for screen readers.
 
 | Control | Sessions | Calls | Music | Desk | Settings |
 |---|---|---|---|---|---|

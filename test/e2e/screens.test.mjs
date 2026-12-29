@@ -93,6 +93,9 @@ test('the music sources are a note and the Spotify logo, in black or white only,
   }
   assert.equal(await x.b.run("document.querySelectorAll('a[href]').length"), 0);
 });
+test('every Desk page names its three pages with icons, with their words kept for screen readers', async () => {
+  for (const page of ['light', 'camera', 'settings']) { await x.b.key('4'); await until(async () => (await faces(`#${page} .seg:first-child`)).join(' '), 'Lamp,lamp,true Webcam,video,true Settings,gear,true'); assert.equal(await x.b.run(`Math.max(...[...document.querySelectorAll('#${page} .seg:first-child span')].map(e => e.offsetWidth))`), 1); }
+});
 test('call buttons show an icon and one word that follow the call, and Leave asks once more in place', async () => {
   const labels = () => x.b.run("[...document.querySelectorAll('#incall .row button')].map(b => getComputedStyle(b, '::before').content.replace(/\"/g, '')).join()"), color = q => x.b.run(`getComputedStyle(document.querySelector('${q}')).color`);
   await x.set({ zoom: ZOOM }); await x.b.sees('#mic', 'Mic is live'); await x.settled(); assert.deepEqual(await faces('#incall'), ['Mic is live,mic,true', 'Stop camera,video,true', 'Raise hand,hand,true', 'Leave,leave,true']); assert.equal(await labels(), 'Camera,Hand,Leave'); assert.notEqual(await color('#leave'), await color('#cam'));
