@@ -168,8 +168,8 @@ test('sessions with nothing pending never light the dot, and clearing changes on
   const before = c.state.sessions.map(({ fresh, ...s }) => s); await c.run({ do: 'clear' }); assert.equal(fresh(), ''); assert.deepEqual(c.state.sessions.map(({ fresh, ...s }) => s), before);
 });
 test('the page gets the agreed fields of a session, and nothing else', async () => {
-  const id = '00000000-0000-4000-8000-000000000001', at = 1.8e12, record = { sessionId: 'local_' + id, cliSessionId: id, title: 'One', lastActivityAt: at, lastTurnEdgeAt: at, scheduledTaskId: 'daily' }, found = [...claudeSessions({ records: [record], live: [{ sessionId: id.replace('1', '2'), status: 'waiting' }], now: at }), ...codexSessions({ threads: [{ id, title: 'Two', at }], unread: new Set([id]), tail: () => ({ running: false }), now: at })];
-  const { c } = withSessions(group(found).map(s => ({ ...s, ago: 'just now' }))); await c.poll.sessions(); assert.equal(c.state.sessions.length, 3); for (const s of c.state.sessions) assert.deepEqual(Object.keys(s).sort(), ['ago', 'app', 'earlier', 'fresh', 'id', 'reason', 'reviewed', 'status', 'title'], s.title);
+  const id = '00000000-0000-4000-8000-000000000001', at = 1.8e12, record = { sessionId: 'local_' + id, cliSessionId: id, title: 'One', lastActivityAt: at, lastTurnEdgeAt: at, scheduledTaskId: 'daily', prs: [{ state: 'OPEN', branch: 'a' }] }, found = [...claudeSessions({ records: [record], live: [{ sessionId: id.replace('1', '2'), status: 'waiting' }], now: at }), ...codexSessions({ threads: [{ id, title: 'Two', at }], unread: new Set([id]), tail: () => ({ running: false }), now: at })];
+  const { c } = withSessions(group(found).map(s => ({ ...s, ago: 'just now' }))); await c.poll.sessions(); assert.equal(c.state.sessions.length, 3); for (const s of c.state.sessions) assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(s))).sort(), ['ago', 'app', 'earlier', 'fresh', ...(s.title === 'One' ? ['icon'] : []), 'id', 'reason', 'reviewed', 'status', 'title'], s.title);
 });
 // Opening one, with a list that takes until `finish` to read again.
 function withSlowRead(list, openUrl = async () => {}) {

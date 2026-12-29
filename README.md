@@ -80,9 +80,20 @@ The list holds the Claude and Codex sessions that are active on this Mac, plus a
 | Violet | Working | A turn is running | A turn is running |
 | Empty ring | Open, with nothing to check | You have looked at it since it ended | You have read it |
 
+An icon on the right shows only when there is something to say:
+
+| Icon | Shown on |
+|---|---|
+| Chat bubble | A ChatGPT chat |
+| Branch | A Claude session that worked on a branch with no pull request yet |
+| Pull request | A Claude session with an open pull request. This one wins over a branch. |
+| None | Everything else, including code that was merged or closed. Codex does not save whether a pull request is open, so its sessions have none. |
+
+- ChatGPT chats from the last 24 hours are listed, and a tap opens one in the ChatGPT app. They never alert you or count in the dot, because ChatGPT's list does not say which are unread.
+- Claude chats are not listed. The copy that the Claude app keeps on the Mac can be a day old.
 - **Needs you** puts sessions in this order: needs you, finished, needs you but you have already looked, working, then the rest. Within each, the one that finished last is first. Looking at a session, on the Mac or by opening it from here, moves it down. It leaves the list only when it is no longer active.
 - **Recent**, **App**, and **Name** show the same sessions in another order. The choice is remembered.
-- The bubble color is the app: a purple tint for Claude, and a blue one for Codex.
+- The bubble color is the app: a purple tint for Claude, and a blue one for Codex and ChatGPT, which share an app.
 - Scroll with a finger or the knob. When something needs you, it is already selected, so one press opens it.
 
 A dot in the top left corner, on the Sessions button, shows on every screen:
@@ -96,7 +107,7 @@ A dot in the top left corner, on the Sessions button, shows on every screen:
 - The dot comes back only when a session asks again or finishes. Sessions that finished before the controller started do not count.
 - A scheduled task that ran several times is one row.
 - Codex can import your Claude sessions. Those copies stay hidden until you use one in Codex, so nothing is listed twice.
-- Everything is read-only. Claude's status comes from `claude agents --json`, and titles come from the desktop app's own records. Codex comes from its local database and session files. Those files are not a public format, so an app update could change them.
+- Everything is read-only. Claude's status comes from `claude agents --json`, and titles come from the desktop app's own records. Codex and ChatGPT come from their app's local databases and session files. Those files are not a public format, so an app update could change them.
 - Codex does not save approval requests anywhere this can read, so a Codex session waiting for approval shows as working, and as idle after 30 minutes without activity.
 - Sessions that run only in the cloud, in Claude or ChatGPT, are not included, because the local records this reads do not show them.
 
@@ -174,7 +185,7 @@ The sign-in is kept in the macOS Keychain. Spotify [ends it after 180 days](http
 | `app/` | The Mac app and its installer |
 | `server.mjs` | Starts everything |
 | `lib/controller.mjs` | State, every action the page may ask for, and how often each thing is read |
-| `lib/sessions.mjs` | Finds Claude and Codex sessions |
+| `lib/sessions.mjs` | Finds Claude and Codex sessions, and ChatGPT chats |
 | `lib/meetings.mjs` | Decides which meeting to show, and when it is cleared |
 | `lib/spotify.mjs`, `lib/vault.mjs` | Spotify, and its sign-in in the Keychain |
 | `lib/web.mjs` | Web server on 127.0.0.1 only, with a new key on every run |
