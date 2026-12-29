@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out private session and meeting titles. Report security problems on the Security tab instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: macOS 27.3, Node 24.10, and Zoom or Teams if it is about calls
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Car Thing software
+      placeholder: Which custom firmware, and what ran on it before
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: From ~/Library/Logs/VibeThing.log. Read it first, and remove anything private.
+      render: text
