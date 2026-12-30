@@ -109,6 +109,29 @@ test('Needs you goes from what asks for you, to what finished, to what you have 
   const list = [row('idle', 'Codex', 'idle', 'a', 9), row('working', 'Codex', 'working', 'b', 8), row('seen', 'Codex', 'waiting', 'c', 7, { reviewed: true }), row('finished', 'Codex', 'finished', 'd', 6), row('waiting', 'Codex', 'waiting', 'e', 5)];
   assert.deepEqual([...list].sort(SORTS.needs).map(x => x.id), ['waiting', 'finished', 'seen', 'working', 'idle']); assert.deepEqual([...list].sort(SORTS.recent).map(x => x.id), ['idle', 'working', 'seen', 'finished', 'waiting']);
 });
+test('Codex: a question counts from when it was asked, not from what the thread wrote after it, and a reply ends it', () => {
+  const ask = line('response_item', { type: 'function_call', name: 'request_user_input_async' }, new Date(NOW - 9 * MIN).toISOString()), say = text => line('response_item', { type: 'message', role: 'user', content: [{ type: 'input_text', text }] }), read = (...more) => { const { asked, ended, running } = readTail([event('task_started'), ask, line('response_item', { type: 'reasoning' }, new Date(NOW).toISOString()), ...more].join('\n')); return [running, asked, ended]; };
+  assert.deepEqual(read(), [true, true, NOW - 9 * MIN]); assert.deepEqual(read(say('<environment_context>')), [true, true, NOW - 9 * MIN], 'something the app added is not a reply');
+  assert.deepEqual(read(say('<send_user_message_question_reply>yes')), [true, false, undefined]); assert.deepEqual(read(event('task_complete', NOW)), [false, true, NOW]);
+});
+test('a Claude session that waits alerts from when it began to wait, however busy it looks since', () => {
+  const alerts = (looked, since) => { const [s] = claude([record(1, { lastFocusedAt: NOW - looked * MIN, lastActivityAt: NOW })], [{ sessionId: id(1), status: 'waiting', since: since && NOW - since * MIN }]); return s.looked < s.at; };
+  assert.equal(alerts(2, 3), false, 'opened after it asked'); assert.equal(alerts(3, 2), true, 'asked again since'); assert.equal(alerts(2), true, 'without that time, its last activity has to do');
+});
+test('opening a thread in Codex or Claude clears its alert, and it stays cleared after you leave the app', async t => {
+  const x = disk(t), file = path.join(x.codex, 'r.jsonl'), iso = ms => new Date(ms).toISOString(), alerts = async (after = 5e3) => { x.time += after; return (await x.reader.read()).filter(s => s.status === 'waiting' && s.looked < s.at).map(s => s.app).join(); };
+  const state = new DatabaseSync(path.join(x.codex, 'state_5.sqlite')), global = new DatabaseSync(path.join(x.codex, '.codex-global-state.sqlite')); t.after(() => { state.close(); global.close(); }); global.exec('create table settings (scope, key, value, primary key (scope, key))');
+  state.exec('create table threads (id, name, title, preview, rollout_path, updated_at, archived, thread_source, source, recency_at)'); for (const n of [5, 6]) state.prepare("insert into threads values (?, '', ?, '', ?, ?, 0, null, 'vscode', 1)").run(id(n), 'Thread ' + n, n === 5 ? file : '', NOW / 1000);
+  const show = route => global.prepare("insert or replace into settings values ('s', 'desktop-last-route-v1', ?)").run(JSON.stringify(route)), work = more => { fs.appendFileSync(file, more + '\n'); fs.utimesSync(file, x.time / 1000, x.time / 1000); }, ask = () => work(line('response_item', { type: 'function_call', name: 'request_user_input_async' }, iso(x.time)));
+  show('/local/' + id(5)); work(event('task_started')); ask(); assert.equal(await alerts(), 'Codex', 'on screen when the controller started, which does not say that you saw it');
+  show('/c/' + id(9)); assert.equal(await alerts(), 'Codex', 'another chat'); show({ route: '/local/' + id(5), row: {} }); assert.equal(await alerts(), '', 'opened, and left before the next look at which app is in front');
+  x.time += MIN; work(line('response_item', { type: 'reasoning' }, iso(x.time))); assert.equal(await alerts(), '', 'it went on working'); ask(); assert.equal(await alerts(), 'Codex', 'a new question');
+  x.reader.setFront('codex'); assert.equal(await alerts(), '', 'on screen'); x.reader.setFront('other'); assert.equal(await alerts(), '', 'and after');
+
+  const session = (o, at) => { const f = path.join(x.home, '.claude/sessions/1.json'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ sessionId: id(1), statusUpdatedAt: at })); fs.utimesSync(f, at / 1000, at / 1000); x.save(record(1, { lastActivityAt: at, ...o })); };
+  x.live = [{ sessionId: id(1), status: 'waiting' }]; const asked = x.time; session({}, asked); assert.equal(await alerts(), 'Claude'); x.save(record(1, { lastActivityAt: asked, lastFocusedAt: x.time })); assert.equal(await alerts(), '', 'opened');
+  x.save(record(1, { lastFocusedAt: x.time - 5e3, lastActivityAt: x.time })); assert.equal(await alerts(), '', 'its activity moved on while it waits'); session({ lastFocusedAt: asked }, x.time); assert.equal(await alerts(), 'Claude', 'it asks again');
+});
 test('ages read naturally', () => assert.deepEqual([5e3, 3 * MIN, 125 * MIN, 50 * 60 * MIN, -9].map(ago), ['just now', '3 min ago', '2 hr ago', '2 d ago', 'just now']));
 
 // A home folder with both apps' files in it. `live` is what the claude program answers, and `asked` counts how often it was started.
@@ -119,7 +142,7 @@ function disk(t) {
   x.touch = f => { const file = path.join(home, '.claude', f); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, '{}'); fs.utimesSync(file, ++x.touches, x.touches); }; x.touches = 1e9; // a new time on every change
   x.open = (...ns) => { const d = path.join(x.codex, 'thread-writer-locks'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d); for (const n of ns) fs.writeFileSync(path.join(d, id(n) + '.lock'), ''); }; // the threads Codex has open
   class Database extends DatabaseSync { constructor(...a) { if (x.locked) throw new Error('database is locked'); super(...a); x.opened++; } } x.opened = 0;
-  x.reader = createSessionReader({ claudeFolders: () => [path.join(home, 'claude')], claudeApp: 'claude', claudeHome: path.join(home, '.claude'), codex: x.codex, DatabaseSync: Database, now: () => x.time, claude: async () => { x.asked++; if (x.live instanceof Error) throw x.live; return typeof x.live === 'function' ? x.live() : x.live; }, log: m => x.logs.push(m) });
+  x.reader = createSessionReader({ claudeFolders: () => [path.join(home, 'claude')], claudeApp: 'claude', codexApp: 'codex', claudeHome: path.join(home, '.claude'), codex: x.codex, DatabaseSync: Database, now: () => x.time, claude: async () => { x.asked++; if (x.live instanceof Error) throw x.live; return typeof x.live === 'function' ? x.live() : x.live; }, log: m => x.logs.push(m) });
   return x;
 }
 test('the reader combines both apps from files on disk', async t => {

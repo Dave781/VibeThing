@@ -28,7 +28,7 @@ Only three things on the Car Thing can change: the standby page, a USB recovery 
 There is no public interface for "which of my sessions needs me", so this puts it together from what is on the Mac, all of it read-only:
 
 - **Claude.** `claude agents --json` says what is running, working, or waiting. Starting that program every few seconds would be wasteful, so it runs only when Claude's own session files have changed, and every five minutes to catch a crash. Titles, and when you last looked, come from the desktop app's records.
-- **Codex.** Threads and the unread list come from its SQLite databases, opened read-only. Whether a turn is running comes from the end of the session file. Only the last 512 KB is read, because some of those files are hundreds of megabytes.
+- **Codex.** Threads, the unread list, and the thread on screen come from its SQLite databases, opened read-only. Whether a turn is running comes from the end of the session file. Only the last 512 KB is read, because some of those files are hundreds of megabytes.
 
 These are not public formats. An app update can break them, and probably will at some point.
 
