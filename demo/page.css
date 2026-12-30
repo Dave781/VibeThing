@@ -1,0 +1,43 @@
+@font-face { font-family: Din; src: local('DIN Alternate Bold'), local('DIN Alternate'), local('Bahnschrift'); }
+:root { --ink: #090909; --soft: #52565f; --line: #cfd3dc; --blue: #0955f5; --glow: 0; --light: 255, 214, 160; }
+* { box-sizing: border-box; margin: 0; }
+html { background: #fff; }
+body { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; max-width: 1560px; margin: 0 auto; padding: 18px 40px 16px; color: var(--ink); font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+/* The lamp lights the page itself, in its own color and brightness. */
+body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: -1; pointer-events: none; opacity: var(--glow); background: radial-gradient(ellipse 90% 120% at 86% 12%, rgba(var(--light), .95), rgba(var(--light), .3) 55%, rgba(var(--light), .08)); transition: opacity .25s; }
+button { font: inherit; color: inherit; cursor: pointer; } a { color: var(--ink); text-underline-offset: 3px; } a:hover { color: var(--blue); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+h1, h2, #menubar, #try button { font-family: Din, system-ui, sans-serif; font-weight: 700; }
+header { display: flex; justify-content: space-between; align-items: center; } header svg { width: 168px; height: auto; margin-left: -4px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; column-gap: 48px; row-gap: 18px; align-items: start; }
+#intro { grid-column: 1 / -1; } h1 { font-size: 30px; line-height: 1.15; } #intro p { max-width: 116ch; margin-top: 4px; color: var(--soft); }
+
+/* The Car Thing, drawn at the size of its 800 x 480 screen and scaled to fit. */
+#stage { position: relative; height: calc(612px * var(--k, .7)); } #device { position: absolute; left: 0; top: 0; width: 1152px; height: 612px; transform-origin: 0 0; transform: scale(var(--k, .7)); }
+#body { position: absolute; left: 0; top: 20px; width: 1152px; height: 592px; border-radius: 44px; background: #101011; box-shadow: inset 0 2px 1px #4b4c50, inset 0 -3px 3px #000, 0 34px 50px -22px rgba(9, 9, 9, .5); pointer-events: none; }
+#screen { position: absolute; left: 34px; top: 76px; border: 0; background: #fff; }
+#tops button { position: absolute; top: 4px; width: 108px; height: 46px; padding: 0; border: 0; background: none; } #tops button::before { content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 22px; border-radius: 9px 9px 0 0; background: #29292c; box-shadow: inset 0 2px 1px #66676c; transition: transform .08s; }
+#tops button:nth-child(1) { left: 60px; } #tops button:nth-child(2) { left: 220px; } #tops button:nth-child(3) { left: 380px; } #tops button:nth-child(4) { left: 540px; } #tops button:nth-child(5) { left: 700px; }
+#tops button:hover::before { background: #4a4b50; } #tops .down::before, #tops button:active::before { transform: translateY(6px); }
+#knob { position: absolute; left: 846px; top: 102px; width: 276px; height: 276px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: 0 20px 20px -10px #000; cursor: grab; touch-action: none; transition: transform .08s; } #knob:active { cursor: grabbing; }
+#knob i { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 50%; background: repeating-conic-gradient(#3b3c40 0 1.5deg, #17171a 1.5deg 4deg); transform: rotate(var(--turn, 0deg)); transition: transform .12s; }
+#knob b { position: absolute; left: 13px; right: 13px; top: 13px; bottom: 13px; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #37383c, #1d1d20 62%); box-shadow: inset 0 2px 2px #55565b, 0 0 0 2px #09090a; }
+#knob.down, #round.down { transform: scale(.965); }
+#round { position: absolute; left: 937px; top: 440px; width: 94px; height: 94px; border: 0; border-radius: 50%; background: #1d1d20; box-shadow: inset 0 2px 2px #4b4c50, 0 0 0 3px #09090a; transition: transform .08s; } #round:hover { background: #303135; }
+
+/* The made-up Mac, which shows what the Car Thing did. */
+#mac { position: relative; padding-top: 30px; } #lamp { position: absolute; left: 50%; top: 0; width: 72px; height: 36px; margin-left: -36px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 13px; line-height: 28px; text-align: center; } #lamp.on { background: rgb(var(--light)); box-shadow: 0 0 34px 10px rgba(var(--light), .9); }
+#empty { padding: 34px 40px; color: var(--soft); text-align: center; } #empty[hidden] { display: none; }
+#display { position: relative; height: 204px; overflow: hidden; border: 2px solid var(--ink); border-radius: 12px; background: #eef1f7; } #foot { width: 96px; height: 14px; margin: 0 auto; border: 2px solid var(--ink); border-top: 0; border-radius: 0 0 6px 6px; background: #fff; }
+#menubar { display: flex; justify-content: space-between; padding: 3px 12px; background: #fff; font-size: 14px; }
+.win { position: absolute; left: 14px; right: 14px; top: 36px; padding: 8px 12px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; } .win[hidden] { display: none; } .win h2 { font-size: 15px; } .win p { line-height: 1.35; }
+#chatsays, #zoomsays { color: var(--soft); } #allow { margin-top: 7px; padding: 3px 16px; border: 0; border-radius: 6px; background: var(--blue); color: #fff; } #allow[hidden] { display: none; }
+#tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; } .tile { position: relative; height: 62px; overflow: hidden; border-radius: 6px; background: #d5dbe8; } .tile span { position: absolute; left: 8px; bottom: 3px; font-size: 13px; }
+#you i { position: absolute; left: 50%; top: 14px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: #5d6a86; box-shadow: 0 42px 0 14px #5d6a86; transform: scale(var(--zoom, 1)); transform-origin: 50% 40%; transition: transform .15s; } #you.off { background: #2b2f39; color: #fff; } #you.off i { display: none; }
+#player { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 12px; background: #fff; border-top: 1px solid var(--line); font-size: 14px; } #song { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #level { flex: none; width: 84px; height: 8px; border-radius: 4px; background: var(--line); } #level i { display: block; width: calc(var(--level, 0) * 1%); height: 8px; border-radius: 4px; background: var(--blue); }
+#try { display: grid; gap: 7px; margin-top: 14px; } #try h2 { font-size: 18px; }
+#try button { padding: 7px 14px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 16px; text-align: left; } #try button:hover { border-color: var(--blue); color: var(--blue); } #try button:active { background: #eef1f7; } #try button:disabled { border-color: var(--line); color: var(--soft); cursor: default; }
+footer { display: grid; gap: 8px; color: var(--soft); font-size: 13px; } footer p { max-width: 110ch; } #keys { margin-top: 16px; font-size: 14px; } #keys span { margin-right: 14px; } kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border: 1px solid var(--soft); border-radius: 5px; background: #fff; font: inherit; font-size: 13px; text-align: center; }
+@media (max-width: 900px) { body { padding: 16px; } main { display: block; } main > * + * { margin-top: 20px; } h1 { font-size: 27px; } header svg { width: 132px; } #keys { display: none; } #try button { min-height: 44px; } }
+@media (hover: none) { #keys { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

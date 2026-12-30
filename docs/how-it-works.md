@@ -84,4 +84,5 @@ The Car Thing has Chromium 69, from 2018. The page is plain HTML, CSS, and JavaS
 | `web/` | The page, written for the Car Thing's Chromium 69. `touch.js` handles finger taps. |
 | `brand/` | The logo for light and dark backgrounds, and the app, menu bar, browser, and Windows icons |
 | `device/` | Standby page, USB recovery, startup picture, and their installers |
-| `docs/` | Photos for this page |
+| `demo/` | The browser demo: the real page and controller, with a made-up Mac. `node demo/build.mjs` puts it in `docs/index.html`. |
+| `docs/` | The guides, their photos, and the built demo |

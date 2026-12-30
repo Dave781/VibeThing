@@ -22,6 +22,8 @@ The Car Thing only shows a page. Everything runs on the Mac and reaches the devi
 
 The session, song, and meeting names in these photos are made up. The [guide](docs/guide.md) covers every screen and control.
 
+No Car Thing? Download the code and open `docs/index.html` in a browser. It runs the real page and controller with a made-up Mac.
+
 ## Before you start
 
 - **It changes the software on your Car Thing.** It replaces the web app, adds a startup script, and, if you choose, replaces the startup picture. It makes backups first, but something can still go wrong, and it could leave the Car Thing unusable. You do this at your own risk.
