@@ -22,7 +22,7 @@ export async function openBrowser() {
   const tapped = () => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 }); // input is handled in order, so once this is through, so is any tap Chrome made of the finger
   const text = sel => run(`document.querySelector(${JSON.stringify(sel)}).textContent`);
   return {
-    errors, run, text, screenshot: async () => Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64'), goto: url => send('Page.navigate', { url }),
+    port, errors, run, text, screenshot: async () => Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64'), goto: url => send('Page.navigate', { url }),
     // waits for the text rather than sleeping a fixed time
     async sees(sel, want, ms = 4000) { let got; for (const end = Date.now() + ms; Date.now() < end; await wait(20)) { got = await text(sel).catch(() => undefined); if (got === want) return; } throw new Error(`${sel}: expected "${want}", still "${got}"`); },
     async tap(sel) {

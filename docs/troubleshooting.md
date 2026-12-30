@@ -19,7 +19,7 @@
 Nothing needs pressing. After a replug, the screen comes back by itself.
 
 - **The page** covers itself with the logo and "Waiting for the computer" when it has heard nothing for 15 seconds, so buttons that cannot work are not on the screen. Presses during that time are dropped, never sent late.
-- **The Mac** looks for the Car Thing every 4 seconds, and every 15 after a minute.
+- **The Mac** looks for the Car Thing every 4 seconds, and every 15 after a minute. A page that stopped partway through loading is loaded again at the second look.
 - **The Car Thing** can stay silent when USB drops but the power does not. `usb-recovery.sh` runs on the device and connects USB again from its side after 30 seconds without an answer from the controller. In tests on a real one, the screen was back in 33 to 50 seconds. If a computer is connected but not running VibeThing, it tries less and less often, up to every 5 minutes. Each try interrupts `adb` for a few seconds.
 
 ## Report a bug

@@ -69,10 +69,12 @@ test('the Car Thing is found among other adb devices', () => {
   assert.equal(findSerial(list), 'CT456'); assert.equal(findSerial('List of devices attached\n'), null); assert.equal(findSerial('CT456 unauthorized model:Car_Thing\n'), null);
 });
 test('the link loads the page only when needed, and hands the screen back', async () => {
-  let shown = STANDBY; const ran = [], loads = [];
-  const link = createLink({ port: 1, devtoolsPort: 2, page: 'http://page', adb: async a => { ran.push(a.join(' ')); return 'CT1 device model:Car_Thing\n'; }, go: async (_, choose) => { const u = choose(shown); if (u) { shown = u; loads.push(u); } return !!u; } });
+  let shown = STANDBY, runs = true; const ran = [], loads = [];
+  const link = createLink({ port: 1, devtoolsPort: 2, page: 'http://page', adb: async a => { ran.push(a.join(' ')); return 'CT1 device model:Car_Thing\n'; }, go: async (_, choose) => { const u = await choose(shown, async () => runs); if (u) { shown = u; loads.push(u); } return !!u; } });
   assert.equal(await link.keep(), true); await link.keep(); assert.deepEqual(loads, ['http://page']);
   shown = STANDBY; await link.keep(); assert.equal(shown, 'http://page', 'comes back after the device restarts');
+  const again = async want => { loads.length = 0; for (const [running, loaded] of want) { runs = running; await link.keep(); assert.equal(loads.length, loaded); } };
+  await again([[false, 0], [true, 0], [false, 0], [false, 1], [false, 1], [false, 2], [true, 2]]); // stuck at two looks in a row, and never on every look
   await link.release(); assert.equal(shown, STANDBY); assert.ok(ran.includes('-s CT1 reverse --remove tcp:1'));
 });
 test('an unplugged device is reported once, not on every check', async () => {
