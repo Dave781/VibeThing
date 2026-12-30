@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VibeThing demo</title>
+<meta name="description" content="Try VibeThing in a browser: a Spotify Car Thing as a desk controller for Claude and Codex sessions, calls, meetings, and music.">
+<style>/* style */</style></head>
+<body>
+<header><!-- logo --><a href="https://github.com/Dave781/VibeThing">Code and setup on GitHub</a></header>
+<main>
+  <div id="intro"><h1>Try VibeThing without a Car Thing</h1>
+  <p>VibeThing turns a Spotify Car Thing into a desk controller for Claude and Codex sessions, calls, meetings, and music on a Mac. This is its real page and controller, running in your browser. Only the Mac is made up. Turn the knob, press the buttons, and see what the Mac does.</p></div>
+  <div><div id="stage"><div id="device">
+    <div id="tops"><button data-key="1" aria-label="Top button 1, Sessions"></button><button data-key="2" aria-label="Top button 2, Calls"></button><button data-key="3" aria-label="Top button 3, Music"></button><button data-key="4" aria-label="Top button 4, Desk"></button><button data-key="m" aria-label="Top button 5, Settings, or the microphone in a call"></button></div>
+    <div id="body"></div>
+    <iframe id="screen" title="The Car Thing's screen" width="800" height="480"></iframe>
+    <button id="knob" aria-label="Knob. Press to select. Turn it with the arrow keys."><i></i><b></b></button>
+    <button id="round" data-key="Escape" aria-label="Back button"></button>
+  </div></div>
+  <p id="keys"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>M</kbd> top buttons <span></span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or scroll to turn the knob <span></span><kbd>Enter</kbd> press it <span></span><kbd>Esc</kbd> back</p></div>
+  <aside>
+    <section id="mac" aria-label="The made-up Mac">
+      <div id="lamp">Lamp</div>
+      <div id="display">
+        <div id="menubar"><span id="front">Finder</span><span id="clock"></span></div>
+        <p id="empty">What you do on the Car Thing shows up here.</p>
+        <div id="chat" class="win" hidden><h2 id="chatapp"></h2><p id="chattitle"></p><p id="chatsays"></p><button id="allow">Allow</button></div>
+        <div id="zoom" class="win" hidden><h2>Zoom call</h2><div id="tiles"><div class="tile"><span>Sam</span></div><div class="tile" id="you"><i></i><span>You</span></div></div><p id="zoomsays"></p></div>
+        <div id="player"><span id="song"></span><span id="level" role="img"><i></i></span></div>
+      </div>
+      <div id="foot"></div>
+    </section>
+    <section id="try" aria-label="Make something happen">
+      <h2>Make something happen</h2>
+      <button data-do="ask">A Claude session needs you</button>
+      <button data-do="finish">A Codex session finishes</button>
+      <button data-do="call">A Zoom call starts</button>
+      <button data-do="meet">A meeting is starting</button>
+    </section>
+  </aside>
+</main>
+<footer>
+  <p>Nothing here connects to Claude, Codex, Zoom, or Spotify, and every name is made up. VibeThing is not made or approved by those companies. Their names and logos belong to them.</p>
+</footer>
+<script>/* code */</script>
+</body></html>

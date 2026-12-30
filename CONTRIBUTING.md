@@ -7,6 +7,7 @@ Bug reports and pull requests are welcome. This is a spare-time project, so answ
 1. For anything larger than a fix, open an issue first.
 2. Run `npm run build`, then `npm test`, on a Mac with Chrome. The tests use stand-ins, so they do not touch your calls, devices, or settings.
 3. Add a test that fails without your change.
+4. If you changed `web/`, `demo/`, or the controller, run `node demo/build.mjs`. It rebuilds the browser demo, and a test fails until you do.
 
 ## Tests
 
