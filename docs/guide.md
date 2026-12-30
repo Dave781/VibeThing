@@ -61,7 +61,7 @@ A dot in the top left corner, on the Sessions button, shows on every screen:
 | Amber and flashing, with a count | A session needs you | An alert that opens it when tapped |
 | Blue and solid, with a count | A session finished | Nothing else |
 
-- To clear the dot, tap that corner, press the first button, or look at the session on the Mac. Active sessions stay in the list.
+- To clear the dot, tap that corner, press the first button, or open the session in Claude or Codex. It takes up to 10 seconds. Active sessions stay in the list.
 - The dot comes back only when a session asks again or finishes. Sessions that finished before the controller started do not count.
 - A scheduled task that ran several times is one row.
 - Codex can import your Claude sessions. Those copies stay hidden until you use one in Codex, so nothing is listed twice.
